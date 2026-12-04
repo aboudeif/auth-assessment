@@ -13,20 +13,27 @@ flowchart LR
   INFRA --> DB[(MongoDB)]
 ```
 
-## Backend modules (planned)
+## Backend modules
 
 ```text
 backend/src/
-├── config/                  # typed config + startup validation
-├── common/                  # exception filter, request id, logging
+├── shared/errors/           # stable error codes + CodedError base (no HTTP knowledge)
+├── config/                  # typed config + startup validation (Phase 2)
+├── common/                  # exception filter, request id, logging (Phase 3)
 └── modules/
-    ├── users/
+    ├── users/domain/        # User, UserRepository, credentials policy, errors
     └── auth/
-        ├── domain/          # password/name policies, domain errors
-        ├── application/     # sign-up, sign-in, sign-out, get-current-user + ports
-        ├── infrastructure/  # repositories, hasher, token generator, clock
-        └── presentation/    # controllers (v1), DTOs, session guard
+        ├── domain/          # Session, SessionRepository, session timeout policy
+        ├── application/     # use cases, SessionIssuer, ports (hasher, token generator, clock)
+        ├── infrastructure/  # Mongoose repos, Argon2id, crypto, clock (Phase 2)
+        └── presentation/    # controllers (v1), DTOs, session guard, filter (Phase 3)
 ```
+
+Use cases: `SignUp`, `SignIn`, `SignOut`, `AuthenticateSession`.
+
+Error layering: `PolicyViolationError`, `EmailAlreadyExistsError` (users/domain, declared by the
+repository contract); `InvalidCredentialsError`, `UnauthenticatedError` (auth/application).
+HTTP status mapping happens only in the presentation filter.
 
 ## API (v1)
 

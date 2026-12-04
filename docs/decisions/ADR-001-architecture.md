@@ -28,9 +28,16 @@ Option 3. Backend layout per module: `domain/`, `application/` (use cases + port
 `infrastructure/` (Mongoose repositories, Argon2id hasher, token generator, clock),
 `presentation/` (controllers, DTOs, guard, exception filter).
 
-Ports (each justified by a real second implementation: production vs. test double):
-`UserRepository`, `SessionRepository`, `PasswordHasher`, `SessionTokenGenerator`, `Clock`.
-`Clock` exists so idle/absolute timeouts are testable without sleeping.
+Repository contracts (`UserRepository`, `SessionRepository`) live in the domain layer, as the
+engineering standards place them there. Application ports (`PasswordHasher`,
+`SessionTokenGenerator`, `Clock`) live in `application/ports`. Each exists because it has a real
+second implementation (production vs. in-memory test double). `Clock` makes idle/absolute
+timeouts testable without sleeping.
+
+Use cases are plain TypeScript classes with constructor injection; NestJS wiring happens only in
+the presentation/module layer through factory providers, so domain and application stay
+framework-free. Use cases: `SignUp`, `SignIn`, `SignOut`, `AuthenticateSession` (the guard's
+decision, also used by `GET /auth/me`).
 
 Frontend: feature-based (`features/authentication`, `shared`, `app`), server state via TanStack
 Query, no Redux.
@@ -44,7 +51,7 @@ Query, no Redux.
 ## Disadvantages
 
 - More files and mapping code than plain NestJS.
-- Five ports is the upper bound for a module this small; discipline is needed to not add more.
+- Five contracts is the upper bound for a module this small; discipline is needed to not add more.
 
 ## Consequences
 
