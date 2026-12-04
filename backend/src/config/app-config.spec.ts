@@ -25,6 +25,7 @@ describe('loadAppConfig', () => {
     expect(config.http.bodyLimitBytes).toBe(10_240);
     expect(config.argon2).toEqual({ memoryKiB: 19_456, timeCost: 2, parallelism: 1 });
     expect(config.swaggerEnabled).toBe(false);
+    expect(config.http.trustProxyHops).toBe(0);
   });
 
   it('reads string values the way process.env supplies them', () => {

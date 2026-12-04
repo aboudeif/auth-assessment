@@ -1,0 +1,5 @@
+export const USER_REPOSITORY = Symbol('USER_REPOSITORY');
+export const SESSION_REPOSITORY = Symbol('SESSION_REPOSITORY');
+export const PASSWORD_HASHER = Symbol('PASSWORD_HASHER');
+export const SESSION_TOKEN_GENERATOR = Symbol('SESSION_TOKEN_GENERATOR');
+export const CLOCK = Symbol('CLOCK');

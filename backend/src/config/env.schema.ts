@@ -18,6 +18,7 @@ export const ENV_DEFAULTS = {
   THROTTLE_TTL_SECONDS: 60,
   BODY_LIMIT_KB: 10,
   REQUEST_TIMEOUT_MS: 10_000,
+  TRUST_PROXY_HOPS: 0,
 } as const;
 
 /** Accepts multi-host replica-set URIs, which a strict URL parser would reject. */
@@ -50,6 +51,7 @@ export interface ValidatedEnv {
   THROTTLE_TTL_SECONDS: number;
   BODY_LIMIT_KB: number;
   REQUEST_TIMEOUT_MS: number;
+  TRUST_PROXY_HOPS: number;
 }
 
 const positiveInteger = (defaultValue: number): Joi.NumberSchema =>
@@ -90,4 +92,5 @@ export const envSchema = Joi.object<ValidatedEnv>({
   THROTTLE_TTL_SECONDS: positiveInteger(ENV_DEFAULTS.THROTTLE_TTL_SECONDS),
   BODY_LIMIT_KB: positiveInteger(ENV_DEFAULTS.BODY_LIMIT_KB),
   REQUEST_TIMEOUT_MS: positiveInteger(ENV_DEFAULTS.REQUEST_TIMEOUT_MS),
+  TRUST_PROXY_HOPS: Joi.number().integer().min(0).default(ENV_DEFAULTS.TRUST_PROXY_HOPS),
 });

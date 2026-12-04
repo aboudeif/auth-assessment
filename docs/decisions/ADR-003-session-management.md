@@ -48,12 +48,14 @@ Timeouts (all configuration, defaults)
 Cookie
 `HttpOnly`, `Secure` in production, `SameSite=Strict`, `Path=/`, no `Domain`, name `__Host-sid`
 in production (requires HTTPS) and `sid` in plain-http dev (name is configuration),
-`Max-Age` aligned to the policy.
+normal sessions use a browser-session cookie; "remember me" sessions use a persistent cookie
+whose expiry equals the absolute limit. The server enforces both regardless of the cookie.
 
 CSRF / CORS
 Supported topology: same origin (frontend calls relative `/api/v1`; Vite proxy in dev, nginx in
-Docker). Mutating requests must carry an allowed `Origin`; missing `Origin` is rejected (403);
-only `application/json` bodies accepted; GET never mutates. CORS uses an explicit allowlist with
+Docker). Mutating requests must carry an allowed `Origin`; missing `Origin` is rejected (403), so
+non-browser clients (curl, Postman) must send one explicitly. Bodies are parsed only for
+`application/json`; other content types arrive empty and fail validation. GET never mutates. CORS uses an explicit allowlist with
 credentials and never a wildcard. A CSRF token is not added; revisit if frontend and API are
 deployed on different sites.
 

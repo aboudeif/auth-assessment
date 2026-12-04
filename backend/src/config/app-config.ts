@@ -20,7 +20,12 @@ export interface AppConfig {
     readonly parallelism: number;
   };
   readonly rateLimit: { readonly limit: number; readonly ttlMs: number };
-  readonly http: { readonly bodyLimitBytes: number; readonly requestTimeoutMs: number };
+  readonly http: {
+    readonly bodyLimitBytes: number;
+    readonly requestTimeoutMs: number;
+    /** Reverse proxies in front of the API (0 = none). Needed for correct client IPs. */
+    readonly trustProxyHops: number;
+  };
 }
 
 export class ConfigError extends Error {
@@ -68,6 +73,7 @@ export function loadAppConfig(env: Readonly<Record<string, unknown>>): AppConfig
     http: {
       bodyLimitBytes: kilobytesToBytes(value.BODY_LIMIT_KB),
       requestTimeoutMs: value.REQUEST_TIMEOUT_MS,
+      trustProxyHops: value.TRUST_PROXY_HOPS,
     },
   };
 

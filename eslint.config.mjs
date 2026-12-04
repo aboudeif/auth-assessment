@@ -26,6 +26,11 @@ export default tseslint.config(
           enforceConst: true,
         },
       ],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
+      '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
       'no-console': 'error',
       eqeqeq: ['error', 'always'],
       curly: ['error', 'multi-line'],
