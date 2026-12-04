@@ -26,9 +26,13 @@ export function configureApp(app: NestExpressApplication, config: AppConfig): vo
   const apiHelmet = helmet();
   // Swagger UI needs inline scripts and styles, so it gets helmet without CSP (dev only).
   const docsHelmet = helmet({ contentSecurityPolicy: false });
-  app.use((request: Request, response: Response, next: NextFunction) =>
-    (request.path.startsWith(DOCS_PATH) ? docsHelmet : apiHelmet)(request, response, next),
-  );
+  app.use((request: Request, response: Response, next: NextFunction) => {
+    const isDevelopmentDocsRequest =
+      config.swaggerEnabled &&
+      config.environment !== 'production' &&
+      request.path.startsWith(DOCS_PATH);
+    (isDevelopmentDocsRequest ? docsHelmet : apiHelmet)(request, response, next);
+  });
 
   app.use(json({ limit: config.http.bodyLimitBytes }));
   app.use(apiErrorMiddleware);
@@ -46,7 +50,9 @@ export function configureApp(app: NestExpressApplication, config: AppConfig): vo
   app.enableVersioning({ type: VersioningType.URI });
   app.useGlobalPipes(createValidationPipe());
 
-  (app.getHttpServer() as Server).requestTimeout = config.http.requestTimeoutMs;
+  // Node's requestTimeout limits receiving the complete request from the client; it is not
+  // an application-handler or database-query execution timeout.
+  (app.getHttpServer() as Server).requestTimeout = config.http.requestReceiveTimeoutMs;
   app.enableShutdownHooks();
 
   if (config.swaggerEnabled) setUpSwagger(app, config);

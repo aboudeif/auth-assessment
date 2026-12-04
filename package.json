@@ -4,7 +4,7 @@
   "private": true,
   "description": "Sign up / sign in module: React + TypeScript frontend, NestJS + MongoDB backend.",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19.0"
   },
   "workspaces": [
     "backend",
@@ -17,7 +17,12 @@
     "format:check": "prettier --check .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "build": "npm run build --workspaces --if-present"
+    "build": "npm run build --workspaces --if-present",
+    "db:up": "docker compose up -d --wait mongo",
+    "db:down": "docker compose down",
+    "db:reset": "docker compose down -v",
+    "db:logs": "docker compose logs -f mongo",
+    "dev": "npm run start:dev -w backend"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

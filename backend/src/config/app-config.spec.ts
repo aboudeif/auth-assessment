@@ -23,6 +23,7 @@ describe('loadAppConfig', () => {
     expect(config.session.touchIntervalMs).toBe(60_000);
     expect(config.rateLimit).toEqual({ limit: 5, ttlMs: 60_000 });
     expect(config.http.bodyLimitBytes).toBe(10_240);
+    expect(config.http.requestReceiveTimeoutMs).toBe(10_000);
     expect(config.argon2).toEqual({ memoryKiB: 19_456, timeCost: 2, parallelism: 1 });
     expect(config.swaggerEnabled).toBe(false);
     expect(config.http.trustProxyHops).toBe(0);
@@ -35,12 +36,14 @@ describe('loadAppConfig', () => {
       SESSION_IDLE_TTL_MINUTES: '15',
       COOKIE_SECURE: 'true',
       SWAGGER_ENABLED: 'true',
+      REQUEST_TIMEOUT_MS: '15000',
     });
 
     expect(config.port).toBe(4000);
     expect(config.session.normal.idleMs).toBe(900_000);
     expect(config.cookie.secure).toBe(true);
     expect(config.swaggerEnabled).toBe(true);
+    expect(config.http.requestReceiveTimeoutMs).toBe(15_000);
   });
 
   it('fails fast when required variables are missing', () => {
@@ -79,6 +82,7 @@ describe('loadAppConfig', () => {
   });
 
   it.each([
+    ['Swagger enabled', { SWAGGER_ENABLED: 'true' }],
     ['insecure cookie', { COOKIE_SECURE: 'false' }],
     ['cookie without __Host- prefix', { COOKIE_NAME: 'sid' }],
     ['non-https origin', { CORS_ORIGINS: 'http://app.example.com' }],

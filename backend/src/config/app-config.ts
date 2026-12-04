@@ -22,7 +22,7 @@ export interface AppConfig {
   readonly rateLimit: { readonly limit: number; readonly ttlMs: number };
   readonly http: {
     readonly bodyLimitBytes: number;
-    readonly requestTimeoutMs: number;
+    readonly requestReceiveTimeoutMs: number;
     /** Reverse proxies in front of the API (0 = none). Needed for correct client IPs. */
     readonly trustProxyHops: number;
   };
@@ -72,7 +72,7 @@ export function loadAppConfig(env: Readonly<Record<string, unknown>>): AppConfig
     rateLimit: { limit: value.THROTTLE_LIMIT, ttlMs: secondsToMs(value.THROTTLE_TTL_SECONDS) },
     http: {
       bodyLimitBytes: kilobytesToBytes(value.BODY_LIMIT_KB),
-      requestTimeoutMs: value.REQUEST_TIMEOUT_MS,
+      requestReceiveTimeoutMs: value.REQUEST_TIMEOUT_MS,
       trustProxyHops: value.TRUST_PROXY_HOPS,
     },
   };
@@ -93,6 +93,7 @@ function parseCorsOriginsOrThrow(raw: string): string[] {
 function assertProductionSafe(config: AppConfig): void {
   if (config.environment !== 'production') return;
   const problems: string[] = [];
+  if (config.swaggerEnabled) problems.push('SWAGGER_ENABLED must be false in production');
   if (!config.cookie.secure) problems.push('COOKIE_SECURE must be true in production');
   if (!config.cookie.name.startsWith(COOKIE_HOST_PREFIX)) {
     problems.push(`COOKIE_NAME must start with ${COOKIE_HOST_PREFIX} in production`);
