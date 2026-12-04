@@ -22,7 +22,8 @@
     "db:down": "docker compose down",
     "db:reset": "docker compose down -v",
     "db:logs": "docker compose logs -f mongo",
-    "dev": "npm run start:dev -w backend"
+    "dev": "npm run start:dev -w backend",
+    "test:e2e": "npm run test:e2e --workspace backend"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

@@ -3,12 +3,12 @@
 Sign up / sign in module. Frontend: React + TypeScript. Backend: NestJS + MongoDB.
 Sessions are opaque server-side sessions in a hardened cookie (ADR-003).
 
-> Status: backend complete through the API layer. Frontend, end-to-end tests, Postman collection
-> and the full Docker stack are added in later phases; this file only lists commands that exist.
+> Status: backend API layers are implemented. The Phase 4 HTTP E2E suite has been added but must
+> still pass on the project checkout. Frontend, Postman collection and full Docker stack remain planned.
 
 ## Requirements
 
-Node.js 22 or newer (supported LTS line; Node 26 is the current Active LTS), npm 10+, Docker (for the local MongoDB).
+Node.js 20.19.0 (current repository baseline, pinned in `.nvmrc`), npm 10+, Docker (for the local MongoDB).
 
 ## Quick start
 
@@ -33,14 +33,15 @@ curl -i -X POST http://localhost:3000/api/v1/auth/signup \
 
 ## Scripts
 
-| Command                                       | Purpose                                                                  |
-| --------------------------------------------- | ------------------------------------------------------------------------ |
-| `npm run db:up` / `db:down` / `db:reset`      | Start / stop / wipe the local MongoDB                                    |
-| `npm run db:logs`                             | Follow MongoDB logs                                                      |
-| `npm run dev`                                 | API in watch mode                                                        |
-| `npm run lint` / `format:check` / `typecheck` | Quality gates                                                            |
-| `npm test`                                    | All tests (integration tests use an in-memory MongoDB, no Docker needed) |
-| `npm run build`                               | Production build                                                         |
+| Command                                       | Purpose                                                                   |
+| --------------------------------------------- | ------------------------------------------------------------------------- |
+| `npm run db:up` / `db:down` / `db:reset`      | Start / stop / wipe the local MongoDB                                     |
+| `npm run db:logs`                             | Follow MongoDB logs                                                       |
+| `npm run dev`                                 | API in watch mode                                                         |
+| `npm run lint` / `format:check` / `typecheck` | Quality gates                                                             |
+| `npm test`                                    | Unit + repository integration tests (in-memory MongoDB; no Docker needed) |
+| `npm run test:e2e`                            | HTTP E2E suite against NestJS + an isolated in-memory MongoDB             |
+| `npm run build`                               | Production build                                                          |
 
 ## Repository layout
 
