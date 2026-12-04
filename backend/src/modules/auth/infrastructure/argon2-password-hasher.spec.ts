@@ -1,7 +1,7 @@
 import { Argon2PasswordHasher } from './argon2-password-hasher';
 
 /** Deliberately cheap parameters: this verifies behaviour, not production strength. */
-const FAST_SETTINGS = { memoryKiB: 1_024, timeCost: 1, parallelism: 1 };
+const FAST_SETTINGS = { memoryKiB: 1_024, timeCost: 2, parallelism: 1 };
 
 describe('Argon2PasswordHasher', () => {
   let hasher: Argon2PasswordHasher;

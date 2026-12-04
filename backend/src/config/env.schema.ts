@@ -26,6 +26,9 @@ const MONGODB_URI_PATTERN = /^mongodb(\+srv)?:\/\/\S+$/;
 /** OWASP minimum for Argon2id is 19 MiB; refuse anything weaker. */
 const ARGON2_MIN_MEMORY_KIB = 19_456;
 
+/** The argon2 library itself rejects a time cost below 2, so validate it at startup. */
+const ARGON2_MIN_TIME_COST = 2;
+
 export interface ValidatedEnv {
   NODE_ENV: (typeof NODE_ENVIRONMENTS)[number];
   PORT: number;
@@ -78,7 +81,10 @@ export const envSchema = Joi.object<ValidatedEnv>({
     .integer()
     .min(ARGON2_MIN_MEMORY_KIB)
     .default(ENV_DEFAULTS.ARGON2_MEMORY_KIB),
-  ARGON2_TIME_COST: positiveInteger(ENV_DEFAULTS.ARGON2_TIME_COST),
+  ARGON2_TIME_COST: Joi.number()
+    .integer()
+    .min(ARGON2_MIN_TIME_COST)
+    .default(ENV_DEFAULTS.ARGON2_TIME_COST),
   ARGON2_PARALLELISM: positiveInteger(ENV_DEFAULTS.ARGON2_PARALLELISM),
   THROTTLE_LIMIT: positiveInteger(ENV_DEFAULTS.THROTTLE_LIMIT),
   THROTTLE_TTL_SECONDS: positiveInteger(ENV_DEFAULTS.THROTTLE_TTL_SECONDS),

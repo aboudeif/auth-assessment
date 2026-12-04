@@ -62,6 +62,10 @@ describe('loadAppConfig', () => {
     );
   });
 
+  it('rejects an Argon2 time cost the library would refuse', () => {
+    expect(() => loadAppConfig({ ...REQUIRED_ENV, ARGON2_TIME_COST: '1' })).toThrow(ConfigError);
+  });
+
   it('rejects non-positive numeric policies', () => {
     expect(() => loadAppConfig({ ...REQUIRED_ENV, THROTTLE_LIMIT: '0' })).toThrow(ConfigError);
   });
