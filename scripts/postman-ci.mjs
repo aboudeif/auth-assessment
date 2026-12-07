@@ -61,7 +61,8 @@ function run() {
   };
 
   try {
-    fs.writeFileSync(environmentPath, `${JSON.stringify(environment, null, JSON_INDENT_SPACES)}\n`, {
+    const environmentJson = `${JSON.stringify(environment, null, JSON_INDENT_SPACES)}\n`;
+    fs.writeFileSync(environmentPath, environmentJson, {
       encoding: 'utf8',
       mode: PRIVATE_FILE_MODE,
       flag: 'wx',
