@@ -1,0 +1,20 @@
+flowchart TD
+    A[Open application] --> B[GET /api/v1/auth/me]
+    B --> C{Session valid?}
+    C -->|Yes| D[Protected welcome page]
+    C -->|No: 401 UNAUTHENTICATED| E[Sign-in or sign-up page]
+    C -->|Other error| F[Localized retry state]
+    E --> G{User action}
+    G -->|Sign in| H[POST /auth/signin]
+    G -->|Sign up| I[POST /auth/signup]
+    H --> J[HttpOnly session cookie set]
+    I --> J
+    J --> K[GET /api/v1/auth/me]
+    K --> L{Server verifies session?}
+    L -->|Yes| D
+    L -->|No or error| F
+    D --> M[POST /auth/signout]
+    M --> N{204 confirmed?}
+    N -->|Yes| O[Clear current-user query and go to sign-in]
+    N -->|No| P[Keep authenticated state and show error]
+```

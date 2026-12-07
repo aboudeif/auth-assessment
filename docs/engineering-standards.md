@@ -30,7 +30,7 @@
 
 - Externalize all user-facing translations.
 - Use semantic, stable translation keys; do not derive keys from English display text.
-- Support English and Arabic, including RTL/LTR layout behavior.
+- English is the only active locale for this assessment. Keep resources externalized and register locale metadata centrally so additional languages and their text direction can be added without locale-specific changes to feature components or services. Activating another registered locale later requires an explicit default-locale or user-selection policy.
 - Do not assemble translated sentences from fragments when a complete semantic message is possible.
 
 ## API and error contracts

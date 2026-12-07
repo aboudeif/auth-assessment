@@ -1,0 +1,9 @@
+flowchart LR
+    Browser[Browser: React SPA] -->|Same-origin /api/v1| Nginx[Nginx entry point]
+    Nginx -->|Static assets| Browser
+    Nginx -->|/api proxy| Nest[NestJS API]
+    Nest --> Auth[Auth module: presentation]
+    Auth --> App[Application use cases and ports]
+    App --> Domain[Domain policies and entities]
+    Infra[Infrastructure: Mongoose, Argon2id, crypto, clock] -. implements .-> App
+    Infra --> Mongo[(MongoDB)]
