@@ -1,44 +1,51 @@
-# AI.md — how AI was used
+# AI Assistance Disclosure
 
-> Draft log kept during the work. Rewrite in your own words before submitting, and keep only what
-> is true for you. Add entries as you go; specifics beat generalities.
+This document records how AI tools were used during the development of the authentication assessment. It describes assistance received, decisions made by the project author, and verification expectations. The complete technical requirements are maintained separately in [`docs/technical-requirements.md`](docs/technical-requirements.md), revision 1.2.
 
-## Tools
+## Tools used
 
-- Claude (planning, scaffolding, code drafting, test drafting).
-- A second AI (ChatGPT) used as an independent reviewer of the plan.
+- Claude: planning, scaffolding, code drafting, and test-drafting assistance.
+- ChatGPT: independent review of requirements, architecture, security assumptions, implementation changes, and documentation.
 
 ## Workflow
 
-1. Gave the brief to the AI and asked for a requirements analysis and phased plan before any code.
-2. Wrote an engineering-standards document myself and made the AI conform to it.
-3. Cross-reviewed the plan with a second AI, then decided which review points to accept.
-4. Implementing phase by phase, running everything locally and reporting real errors back.
+1. The assessment brief was analyzed and converted into a phased implementation plan before implementation.
+2. An engineering-standards document was used as a project constraint and reviewed against the proposed plan.
+3. A second AI review was used to challenge the plan; accepted and rejected suggestions were decided by the project author.
+4. Implementation was delivered in phases. Generated code and tests were reviewed, and local errors were fed back into subsequent corrections.
+5. The implementation was checked against the actual project files and test output rather than treating generated code or a successful archive extraction as proof of correctness.
 
-## What AI generated
+## Areas where AI assistance was used
 
-- Phase 0 scaffolding: configs, ADR drafts, docs skeleton, env examples, validation fixtures.
-- (Add per phase: use cases, repositories, controllers, forms, tests, Postman collection...)
+- Initial repository scaffolding, configuration, documentation structure, and environment examples.
+- Backend implementation drafts for domain/application logic, MongoDB repositories, password hashing, session handling, HTTP endpoints, validation, logging, and test coverage.
+- Frontend implementation drafts for the React application, API client, route guards, forms and validation, session restoration, localization setup, accessibility-oriented components, tests, and developer documentation.
+- OpenAPI and Postman documentation/collection workflows, migration support scripts, and review of API assertions.
+- Review and refinement of the technical requirements and acceptance criteria.
 
-## Prompts and approaches that worked
+## Important decisions and corrections
 
-- "Analyse requirements and plan; do not write code yet" produced a reviewable plan.
-- Supplying the standards document as a hard constraint, then asking for a diff against the plan.
-- Asking a second model to attack the plan, then arguing back point by point.
+| Topic                    | Initial AI suggestion or generated direction                                | Project decision and reason                                                                                                                                                                                                    |
+| ------------------------ | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Authentication transport | JWT in an HttpOnly cookie                                                   | Use opaque server-side sessions because server-side revocation is required and avoids treating JWT invalidation as immediate.                                                                                                  |
+| Session expiry           | Rely on the MongoDB TTL index                                               | Enforce idle and absolute expiration in the application guard; MongoDB TTL is asynchronous cleanup only.                                                                                                                       |
+| Session persistence      | Store the raw session token                                                 | Generate high-entropy tokens and store only a SHA-256 verifier in MongoDB.                                                                                                                                                     |
+| CSRF protection          | Add a CSRF token immediately                                                | For the chosen same-origin topology, use SameSite=Strict, an explicit Origin allowlist, and JSON-only state-changing requests; revisit if the topology changes.                                                                |
+| Cookie naming            | Use one cookie name in every environment                                    | Configure the cookie name because the `__Host-` prefix requires Secure cookies and HTTPS.                                                                                                                                      |
+| Session activity index   | Add `sessions.userId` preemptively                                          | Defer the index until a query needs it (YAGNI); record it as a future decision.                                                                                                                                                |
+| Localization scope       | Activate both English and Arabic, with a language switcher and RTL behavior | Keep the frontend localization-ready, but ship English only for the current assessment. Register future locales centrally; Arabic translations, a switcher, and RTL verification are optional enhancements under revision 1.2. |
+| Requirements placement   | Mix AI usage notes and implementation requirements                          | Keep the normative technical specification in `docs/technical-requirements.md`; this file remains the AI-use disclosure required by the assessment.                                                                            |
 
-## What I corrected or decided differently
+## Prompts and approaches that were useful
 
-| Topic                   | AI proposal                            | Decision and why                                                                                             |
-| ----------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| First plan              | Generic plan that ignored my standards | Rejected; plan rebuilt from the standards file                                                               |
-| Auth transport          | JWT in httpOnly cookie                 | Replaced by opaque server-side sessions: logout must really revoke, standards forbid assuming JWT revocation |
-| Session expiry          | TTL index as expiry mechanism          | Guard enforces expiry; TTL is cleanup only (MongoDB deletes asynchronously)                                  |
-| Timeouts                | Single expiry                          | Idle + absolute timeouts                                                                                     |
-| `sessions.userId` index | Suggested by reviewer                  | Rejected for now: no query uses it (YAGNI); documented as future work                                        |
-| CSRF token              | Suggested by reviewer                  | Not added: SameSite=Strict + Origin check + JSON-only on same-origin topology; revisit if cross-site         |
-| `__Host-` cookie prefix | Not mentioned initially                | Cookie name is configuration because the prefix requires HTTPS                                               |
-| Legal section           | Short paragraph                        | Verified the 2025 executive regulations; documented as assumptions, not compliance                           |
+- “Analyze the requirements and produce a phased plan; do not write code yet.”
+- “Compare this plan with the engineering standards and list mismatches before implementation.”
+- “Review this authentication design as a security reviewer. Separate confirmed defects, assumptions, and future risks.”
+- “Review the implementation against the exact API contract and identify missing negative-path tests.”
+- “Do not claim a test passed unless its command output is available.”
 
-## Things I verified myself
+## Verification and limitations
 
-- (Fill in: commands run, test results, issues found in generated code.)
+The project author ran backend, frontend, HTTP E2E, and Postman checks during implementation. Their results must be re-run on the final checkout using the pinned Node.js `24.23.0` runtime before submission. This archive-maintenance pass did not run `npm ci`, the application test suites, browser acceptance checks, or a penetration test because the container runtime is Node.js `22.16.0`, not the required Node.js version, and the archive does not include installed dependencies.
+
+Before submitting this disclosure, the project author should confirm that the tool names, assistance categories, and decision descriptions accurately reflect the actual work performed. AI-generated output was treated as a draft requiring human review, not as proof of correctness.

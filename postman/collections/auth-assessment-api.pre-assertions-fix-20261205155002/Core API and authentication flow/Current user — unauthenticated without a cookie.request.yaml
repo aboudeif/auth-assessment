@@ -1,0 +1,12 @@
+$kind: http-request
+description: Uses 127.0.0.1 so a localhost cookie is not sent; verifies the unauthenticated response contract. Server-side revocation and replay of the former cookie are covered by backend HTTP E2E.
+url: '{{noCookieBaseUrl}}/api/v1/auth/me'
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.response.to.have.status(401);
+      const payload = pm.response.json();
+      pm.expect(payload.code).to.eql('UNAUTHENTICATED');
+    language: text/javascript
+order: 17000

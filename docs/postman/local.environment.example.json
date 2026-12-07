@@ -1,0 +1,61 @@
+{
+  "id": "fb13f80f-7d8f-43e7-b7a5-5c0bd6842044",
+  "name": "Auth Assessment — Local",
+  "_postman_variable_scope": "environment",
+  "values": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "noCookieBaseUrl",
+      "value": "http://127.0.0.1:3000",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "frontendOrigin",
+      "value": "http://localhost:5173",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "testName",
+      "value": "Postman Test User",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "testPassword",
+      "value": "REPLACE_WITH_A_LOCAL_TEST_PASSWORD",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "signupRunId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "signupEmail",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "createdUserId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "rateLimitRunId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    }
+  ]
+}

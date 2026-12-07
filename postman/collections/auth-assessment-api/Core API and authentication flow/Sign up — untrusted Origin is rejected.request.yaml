@@ -1,0 +1,26 @@
+$kind: http-request
+description: The untrusted Origin must fail before the request can create an account.
+url: '{{baseUrl}}/api/v1/auth/signup'
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+  Origin: https://attacker.example
+body:
+  type: json
+  content: |-
+    {
+      "email": "untrusted-origin@example.test",
+      "name": "Valid Test Name",
+      "password": "Assessment-123!"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Sign up — untrusted Origin is rejected', function () {
+        pm.response.to.have.status(403);
+        const payload = pm.response.json();
+        pm.expect(payload.code).to.eql('FORBIDDEN_ORIGIN');
+      });
+    language: text/javascript
+order: 3000

@@ -4,7 +4,8 @@
   "private": true,
   "description": "Sign up / sign in module: React + TypeScript frontend, NestJS + MongoDB backend.",
   "engines": {
-    "node": ">=20.19.0"
+    "node": ">=24.23.0 <25",
+    "npm": ">=10.0.0"
   },
   "workspaces": [
     "backend",
@@ -18,18 +19,34 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
-    "db:up": "docker compose up -d --wait mongo",
-    "db:down": "docker compose down",
-    "db:reset": "docker compose down -v",
-    "db:logs": "docker compose logs -f mongo",
+    "db:up": "docker compose -f docker-compose.db.yml up -d --wait mongo",
+    "db:down": "docker compose -f docker-compose.db.yml down",
+    "db:reset": "docker compose -f docker-compose.db.yml down -v",
+    "db:logs": "docker compose -f docker-compose.db.yml logs -f mongo",
     "dev": "npm run start:dev -w backend",
-    "test:e2e": "npm run test:e2e --workspace backend"
+    "dev:frontend": "npm run dev --workspace @auth-assessment/frontend",
+    "test:e2e": "npm run test:e2e --workspace backend",
+    "test:frontend": "npm run test --workspace @auth-assessment/frontend",
+    "build:frontend": "npm run build --workspace @auth-assessment/frontend",
+    "openapi:export": "node scripts/export-openapi.cjs",
+    "postman:migrate": "node scripts/postman.mjs migrate",
+    "postman:verify": "node scripts/postman.mjs verify",
+    "postman:environment:init": "node scripts/postman.mjs environment:init",
+    "postman:lint": "node scripts/postman.mjs lint",
+    "postman:test:core": "node scripts/postman.mjs test:core",
+    "stack:up": "docker compose up -d --build --wait",
+    "stack:down": "docker compose down",
+    "stack:reset": "docker compose down -v",
+    "stack:logs": "docker compose logs -f",
+    "postman:test:ci": "node scripts/postman-ci.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
     "eslint": "^9.0.0",
+    "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-simple-import-sort": "^12.0.0",
     "globals": "^15.0.0",
+    "js-yaml": "^4.3.2",
     "prettier": "^3.3.0",
     "typescript": "^5.6.0",
     "typescript-eslint": "^8.0.0"

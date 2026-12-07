@@ -16,8 +16,11 @@ import {
   ApiCookieAuth,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiHeader,
+  ApiInternalServerErrorResponse,
   ApiNoContentResponse,
   ApiOkResponse,
+  ApiPayloadTooLargeResponse,
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
@@ -54,11 +57,30 @@ export class AuthController {
 
   @Post('signup')
   @UseGuards(ThrottlerGuard)
-  @ApiCreatedResponse({ type: AuthResponseDto, description: 'Account created and signed in.' })
+  @ApiCreatedResponse({
+    type: AuthResponseDto,
+    description:
+      'Account created and signed in. Sets the HttpOnly, SameSite=Strict, Path=/ session cookie.',
+    headers: {
+      'Set-Cookie': {
+        description:
+          'Host-only session cookie. Secure in production; persistent Expires is used for Remember me.',
+        schema: { type: 'string' },
+      },
+    },
+  })
   @ApiBadRequestResponse({ ...ERROR_RESPONSE, description: 'VALIDATION_FAILED, with field codes.' })
+  @ApiPayloadTooLargeResponse({ ...ERROR_RESPONSE, description: 'PAYLOAD_TOO_LARGE.' })
   @ApiConflictResponse({ ...ERROR_RESPONSE, description: 'EMAIL_ALREADY_EXISTS.' })
   @ApiForbiddenResponse({ ...ERROR_RESPONSE, description: 'FORBIDDEN_ORIGIN.' })
   @ApiTooManyRequestsResponse({ ...ERROR_RESPONSE, description: 'RATE_LIMITED.' })
+  @ApiInternalServerErrorResponse({ ...ERROR_RESPONSE, description: 'INTERNAL_ERROR.' })
+  @ApiHeader({
+    name: 'Origin',
+    required: true,
+    example: 'http://localhost:5173',
+    description: 'Must exactly match an origin in the backend CORS_ORIGINS allowlist.',
+  })
   async signUp(
     @Body() dto: SignUpDto,
     @Res({ passthrough: true }) response: Response,
@@ -72,14 +94,31 @@ export class AuthController {
   @Post('signin')
   @HttpCode(HttpStatus.OK)
   @UseGuards(ThrottlerGuard)
-  @ApiOkResponse({ type: AuthResponseDto })
+  @ApiOkResponse({
+    type: AuthResponseDto,
+    description: 'Signed in and sets the HttpOnly, SameSite=Strict, Path=/ session cookie.',
+    headers: {
+      'Set-Cookie': {
+        description: 'Host-only session cookie. Remember me adds a persistent Expires attribute.',
+        schema: { type: 'string' },
+      },
+    },
+  })
   @ApiBadRequestResponse({ ...ERROR_RESPONSE, description: 'VALIDATION_FAILED.' })
+  @ApiPayloadTooLargeResponse({ ...ERROR_RESPONSE, description: 'PAYLOAD_TOO_LARGE.' })
   @ApiUnauthorizedResponse({
     ...ERROR_RESPONSE,
     description: 'INVALID_CREDENTIALS (always generic).',
   })
   @ApiForbiddenResponse({ ...ERROR_RESPONSE, description: 'FORBIDDEN_ORIGIN.' })
   @ApiTooManyRequestsResponse({ ...ERROR_RESPONSE, description: 'RATE_LIMITED.' })
+  @ApiInternalServerErrorResponse({ ...ERROR_RESPONSE, description: 'INTERNAL_ERROR.' })
+  @ApiHeader({
+    name: 'Origin',
+    required: true,
+    example: 'http://localhost:5173',
+    description: 'Must exactly match an origin in the backend CORS_ORIGINS allowlist.',
+  })
   async signIn(
     @Body() dto: SignInDto,
     @Res({ passthrough: true }) response: Response,
@@ -97,8 +136,24 @@ export class AuthController {
   /** Idempotent: always clears the cookie, revokes the session if there is one. */
   @Post('signout')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiNoContentResponse({ description: 'Session revoked and cookie cleared.' })
+  @ApiNoContentResponse({
+    description:
+      'Session revoked and the HttpOnly, SameSite=Strict, Path=/ session cookie is cleared.',
+    headers: {
+      'Set-Cookie': {
+        description: 'Expired Set-Cookie value using the same cookie name and attributes.',
+        schema: { type: 'string' },
+      },
+    },
+  })
   @ApiForbiddenResponse({ ...ERROR_RESPONSE, description: 'FORBIDDEN_ORIGIN.' })
+  @ApiInternalServerErrorResponse({ ...ERROR_RESPONSE, description: 'INTERNAL_ERROR.' })
+  @ApiHeader({
+    name: 'Origin',
+    required: true,
+    example: 'http://localhost:5173',
+    description: 'Must exactly match an origin in the backend CORS_ORIGINS allowlist.',
+  })
   async signOut(
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
@@ -114,6 +169,7 @@ export class AuthController {
   @ApiCookieAuth()
   @ApiOkResponse({ type: AuthResponseDto })
   @ApiUnauthorizedResponse({ ...ERROR_RESPONSE, description: 'UNAUTHENTICATED.' })
+  @ApiInternalServerErrorResponse({ ...ERROR_RESPONSE, description: 'INTERNAL_ERROR.' })
   me(@CurrentUser() user: AuthenticatedUser): AuthResponseDto {
     return { user: toUserResponse(user) };
   }

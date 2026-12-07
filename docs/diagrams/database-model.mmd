@@ -1,0 +1,19 @@
+erDiagram
+    USERS ||--o{ SESSIONS : owns
+    USERS {
+        ObjectId _id PK
+        string email UK "Unique ascending index"
+        string name
+        string passwordHash
+        date createdAt
+    }
+    SESSIONS {
+        ObjectId _id PK
+        ObjectId userId FK
+        string tokenHash UK "Unique ascending index"
+        date createdAt
+        date lastActivityAt
+        date expiresAt "TTL index, cleanup only"
+        date absoluteExpiresAt
+        boolean rememberMe
+    }

@@ -1,0 +1,29 @@
+$kind: http-request
+description: ''
+url: '{{baseUrl}}/api/v1/auth/signup'
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+  Origin: '{{frontendOrigin}}'
+body:
+  type: json
+  content: |-
+    {
+      "email": {
+        "$gt": ""
+      },
+      "name": "Valid Test Name",
+      "password": "Assessment-123!"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Sign up — NoSQL-shaped email value', function () {
+        pm.response.to.have.status(400);
+        const payload = pm.response.json();
+        pm.expect(payload.code).to.eql('VALIDATION_FAILED');
+        pm.expect(payload.details.email).to.include('MUST_BE_STRING');
+      });
+    language: text/javascript
+order: 10000

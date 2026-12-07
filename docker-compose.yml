@@ -1,19 +1,95 @@
-# Local development database. The full stack (api + web) is added in the delivery phase.
+
+name: auth-assessment-stack
+
 services:
   mongo:
     image: mongo:7
-    container_name: auth-assessment-mongo
     restart: unless-stopped
-    # Bound to localhost only: this instance has no authentication and is for development.
-    ports:
-      - '127.0.0.1:27017:27017'
+    environment:
+      MONGO_INITDB_DATABASE: ${MONGO_DATABASE:-auth_assessment}
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?Copy .env.example to .env and set Mongo credentials}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Copy .env.example to .env and set Mongo credentials}
+      MONGO_APP_USERNAME: ${MONGO_APP_USERNAME:?Set MONGO_APP_USERNAME in .env}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?Set MONGO_APP_PASSWORD in .env}
     volumes:
       - mongo-data:/data/db
+      - ./deploy/mongo/01-create-app-user.js:/docker-entrypoint-initdb.d/01-create-app-user.js:ro
     healthcheck:
-      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet
+          --username "$$MONGO_INITDB_ROOT_USERNAME"
+          --password "$$MONGO_INITDB_ROOT_PASSWORD"
+          --authenticationDatabase admin
+          --eval "db.adminCommand('ping').ok"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      PORT: '3000'
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+      MONGODB_URI: mongodb://${MONGO_APP_USERNAME:?Set MONGO_APP_USERNAME in .env}:${MONGO_APP_PASSWORD:?Set MONGO_APP_PASSWORD in .env}@mongo:27017/${MONGO_DATABASE:-auth_assessment}?authSource=${MONGO_DATABASE:-auth_assessment}
+      CORS_ORIGINS: ${CORS_ORIGINS:?Set CORS_ORIGINS in .env}
+      COOKIE_NAME: sid
+      COOKIE_SECURE: 'false'
+      SESSION_IDLE_TTL_MINUTES: ${SESSION_IDLE_TTL_MINUTES:-30}
+      SESSION_ABSOLUTE_TTL_HOURS: ${SESSION_ABSOLUTE_TTL_HOURS:-8}
+      REMEMBER_IDLE_TTL_DAYS: ${REMEMBER_IDLE_TTL_DAYS:-7}
+      REMEMBER_ABSOLUTE_TTL_DAYS: ${REMEMBER_ABSOLUTE_TTL_DAYS:-30}
+      SESSION_ACTIVITY_TOUCH_INTERVAL_SECONDS: ${SESSION_ACTIVITY_TOUCH_INTERVAL_SECONDS:-60}
+      ARGON2_MEMORY_KIB: ${ARGON2_MEMORY_KIB:-19456}
+      ARGON2_TIME_COST: ${ARGON2_TIME_COST:-2}
+      ARGON2_PARALLELISM: ${ARGON2_PARALLELISM:-1}
+      THROTTLE_LIMIT: ${THROTTLE_LIMIT:-5}
+      THROTTLE_TTL_SECONDS: ${THROTTLE_TTL_SECONDS:-60}
+      BODY_LIMIT_KB: ${BODY_LIMIT_KB:-10}
+      REQUEST_TIMEOUT_MS: ${REQUEST_TIMEOUT_MS:-10000}
+      TRUST_PROXY_HOPS: '1'
+    depends_on:
+      mongo:
+        condition: service_healthy
+    expose:
+      - '3000'
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:3000/api/v1/health')
+          .then((response) => process.exit(response.ok ? 0 : 1))
+          .catch(() => process.exit(1))
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:${APP_PORT:-8080}:8080'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1']
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 5s
 
 volumes:
   mongo-data:

@@ -1,0 +1,12 @@
+$kind: http-request
+description: ''
+url: '{{noCookieBaseUrl}}/api/v1/auth/me'
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.response.to.have.status(401);
+      const payload = pm.response.json();
+      pm.expect(payload.code).to.eql('UNAUTHENTICATED');
+    language: text/javascript
+order: 19000
