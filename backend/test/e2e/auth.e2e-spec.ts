@@ -550,9 +550,7 @@ describe('Authentication HTTP E2E', () => {
     const slid = await readSession();
     expect(slid?.lastActivityAt).toEqual(new Date(startedAt.getTime() + secondsToMs(61)));
     expect(slid?.expiresAt).toEqual(
-      new Date(
-        startedAt.getTime() + secondsToMs(61) + minutesToMs(SESSION_IDLE_TTL_MINUTES),
-      ),
+      new Date(startedAt.getTime() + secondsToMs(61) + minutesToMs(SESSION_IDLE_TTL_MINUTES)),
     );
   });
 
