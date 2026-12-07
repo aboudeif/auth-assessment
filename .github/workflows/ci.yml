@@ -15,6 +15,22 @@ jobs:
   verify:
     name: Verify application and Docker images
     runs-on: ubuntu-latest
+    # Same dev-only values as the postman job: docker compose config
+    # interpolates the required variables, so they must be set here too.
+    env:
+      APP_PORT: '8080'
+      MONGO_DATABASE: auth_assessment
+      MONGO_ROOT_USERNAME: auth_root
+      MONGO_ROOT_PASSWORD: ci-root-pass-01
+      MONGO_APP_USERNAME: auth_app
+      MONGO_APP_PASSWORD: ci-app-pass-01
+      CORS_ORIGINS: http://localhost:8080
+      LOG_LEVEL: info
+      SWAGGER_ENABLED: 'false'
+      POSTMAN_BASE_URL: http://localhost:8080
+      POSTMAN_NO_COOKIE_BASE_URL: http://127.0.0.1:8080
+      POSTMAN_FRONTEND_ORIGIN: http://localhost:8080
+      POSTMAN_TEST_NAME: Temporary Test User
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
