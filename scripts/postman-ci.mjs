@@ -9,6 +9,8 @@ const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(SCRIPT_DIRECTORY, '..');
 const COLLECTION_DIR = path.join(ROOT, 'postman', 'collections', 'auth-assessment-api');
 const PRIVATE_FILE_MODE = 0o600;
+const EXIT_USAGE_ERROR = 2;
+const JSON_INDENT_SPACES = 2;
 const FOLDERS = new Map([
   ['core', 'Core API and authentication flow'],
   ['signup-rate-limit', 'Sign-up rate limit — run separately'],
@@ -32,7 +34,7 @@ function run() {
     process.stderr.write(
       `Unknown suite "${suiteName}". Choose one of: ${[...FOLDERS.keys()].join(', ')}.\n`,
     );
-    return 2;
+    return EXIT_USAGE_ERROR;
   }
 
   const values = {
@@ -59,7 +61,7 @@ function run() {
   };
 
   try {
-    fs.writeFileSync(environmentPath, `${JSON.stringify(environment, null, 2)}\n`, {
+    fs.writeFileSync(environmentPath, `${JSON.stringify(environment, null, JSON_INDENT_SPACES)}\n`, {
       encoding: 'utf8',
       mode: PRIVATE_FILE_MODE,
       flag: 'wx',
