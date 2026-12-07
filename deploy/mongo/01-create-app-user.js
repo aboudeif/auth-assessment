@@ -1,3 +1,5 @@
+/* global db, print */
+
 const databaseName = process.env.MONGO_INITDB_DATABASE;
 const applicationUsername = process.env.MONGO_APP_USERNAME;
 const applicationPassword = process.env.MONGO_APP_PASSWORD;
