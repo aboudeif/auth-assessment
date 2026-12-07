@@ -8,7 +8,9 @@ import request from 'supertest';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { loadAppConfig } from '../../src/config/app-config';
-import type { SessionTokenGenerator } from '../../src/modules/auth/application/ports/session-token-generator.port';
+import type {
+  SessionTokenGenerator,
+} from '../../src/modules/auth/application/ports/session-token-generator.port';
 import { CLOCK, SESSION_TOKEN_GENERATOR } from '../../src/modules/auth/auth.tokens';
 import {
   SESSION_MODEL_NAME,
@@ -248,7 +250,7 @@ describe('Authentication HTTP E2E', () => {
     expect((operatorObject.body as ApiErrorBody).details?.email).toContain('MUST_BE_STRING');
   });
 
-  it('creates a user, establishes a session cookie and stores only the token verifier', async () => {
+  it('creates a user, sets a session cookie and stores only the token verifier', async () => {
     const response = await client('198.51.100.8')
       .post(`${API_AUTH_PATH}/signup`)
       .send(VALID_SIGN_UP)
@@ -396,7 +398,7 @@ describe('Authentication HTTP E2E', () => {
     expect(cookieHeader).not.toMatch(/;\s*Expires=/i);
   });
 
-  it('protects /me and revokes the session on logout, including replay of the old cookie', async () => {
+  it('protects /me and revokes the session on logout, including old-cookie replay', async () => {
     const unauthenticated = await client('198.51.100.26').get(`${API_AUTH_PATH}/me`).expect(401);
     expect((unauthenticated.body as ApiErrorBody).code).toBe('UNAUTHENTICATED');
 
