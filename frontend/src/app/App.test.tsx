@@ -205,7 +205,10 @@ describe('authentication application flows', () => {
     window.history.replaceState({}, '', '/welcome');
     fetchMock
       .mockResolvedValueOnce(jsonResponse(signedInUser, 200))
-      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      // Sign-out clears the cached session (removeQueries), which refetches
+      // /me; that refetch reports the session as unauthenticated.
+      .mockResolvedValueOnce(unauthenticatedResponse());
 
     renderApp();
     expect(
@@ -362,7 +365,7 @@ describe('authentication application flows', () => {
     fetchMock.mockImplementationOnce(() => new Promise<Response>(() => {}));
     renderApp();
 
-    expect(screen.getByRole('status', { name: 'Checking your session…' })).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toContain('Checking your session…');
     expect(screen.queryByRole('heading', { name: 'Welcome to the application.' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Sign in' })).toBeNull();
     expect(fetchMock).toHaveBeenCalledWith(

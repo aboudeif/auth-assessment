@@ -608,8 +608,9 @@ describe('Authentication HTTP E2E', () => {
     expect(finalResponseCode).toBe('RATE_LIMITED');
   });
 
-  // The sign-up and sign-in routes share one throttler bucket keyed by IP, so this
-  // test uses a dedicated IP to isolate it from the sign-in rate-limit test.
+  // The sign-up and sign-in routes have separate throttler buckets keyed by IP;
+  // this test uses a dedicated IP so its six sign-up attempts do not share a
+  // sign-up budget with any other test.
   it('rate-limits repeated sign-up attempts from the same client IP', async () => {
     const statuses: number[] = [];
     let finalResponseCode = '';
