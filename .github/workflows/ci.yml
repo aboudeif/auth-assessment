@@ -176,6 +176,12 @@ jobs:
       - name: Run Postman sign-in rate-limit suite
         run: npm run postman:test:ci -- signin-rate-limit
 
+      - name: Dump Compose state and logs on failure
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --tail=200 web api mongo
+
       - name: Tear down Compose stack and database volume
         if: always()
         run: docker compose down -v
