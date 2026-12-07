@@ -77,7 +77,7 @@ function setUpSwagger(app: NestExpressApplication, config: AppConfig): void {
       // No single operation returns 404 for its own resource. This documents the
       // platform-level response for unknown routes under /api/v1, which the error
       // mapper turns into the stable NOT_FOUND contract.
-      .addGlobalResponse(HttpStatus.NOT_FOUND, {
+      .addGlobalResponse('404', {
         type: ApiErrorDto,
         description: 'No route matches the requested path under /api/v1 (code NOT_FOUND).',
       })
