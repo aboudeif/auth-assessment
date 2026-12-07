@@ -1,5 +1,13 @@
 import { useTranslation } from 'react-i18next';
 
+/**
+ * Decorative brand panel shown beside the sign-in and sign-up forms.
+ *
+ * Takes no props and has no variants, states or callbacks. All visible text comes
+ * from the `app.eyebrow`, `app.panelTitle`, `app.panelDescription` and
+ * `app.securityNote` translation keys. The panel is hidden below the `lg`
+ * breakpoint (see `AuthFormLayout`); the decorative circles are `aria-hidden`.
+ */
 export function AuthBrandPanel() {
   const { t } = useTranslation();
 

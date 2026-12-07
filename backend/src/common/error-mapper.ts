@@ -23,6 +23,7 @@ const STATUS_BY_CODE: Readonly<Record<ErrorCode, HttpStatus>> = {
   NOT_FOUND: HttpStatus.NOT_FOUND,
   PAYLOAD_TOO_LARGE: HttpStatus.PAYLOAD_TOO_LARGE,
   BAD_REQUEST: HttpStatus.BAD_REQUEST,
+  SERVICE_UNAVAILABLE: HttpStatus.SERVICE_UNAVAILABLE,
   INTERNAL_ERROR: HttpStatus.INTERNAL_SERVER_ERROR,
 };
 
@@ -47,6 +48,8 @@ function fromHttpStatus(status: number): ApiErrorBody {
       return buildBody(ERROR_CODES.PAYLOAD_TOO_LARGE, status);
     case HttpStatus.TOO_MANY_REQUESTS:
       return buildBody(ERROR_CODES.RATE_LIMITED, status);
+    case HttpStatus.SERVICE_UNAVAILABLE:
+      return buildBody(ERROR_CODES.SERVICE_UNAVAILABLE, status);
     default:
       return status >= HttpStatus.INTERNAL_SERVER_ERROR
         ? buildBody(ERROR_CODES.INTERNAL_ERROR, status)

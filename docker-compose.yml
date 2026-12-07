@@ -1,9 +1,8 @@
-
 name: auth-assessment-stack
 
 services:
   mongo:
-    image: mongo:7
+    image: mongo:7.0
     restart: unless-stopped
     environment:
       MONGO_INITDB_DATABASE: ${MONGO_DATABASE:-auth_assessment}
@@ -82,6 +81,8 @@ services:
     depends_on:
       api:
         condition: service_healthy
+    # Nginx listens on port 8080 inside the container (deploy/nginx/default.conf)
+    # and answers GET /healthz; the host port is APP_PORT (default 8080).
     ports:
       - '127.0.0.1:${APP_PORT:-8080}:8080'
     healthcheck:

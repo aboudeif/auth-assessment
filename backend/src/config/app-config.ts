@@ -95,8 +95,8 @@ function assertProductionSafe(config: AppConfig): void {
   const problems: string[] = [];
   if (config.swaggerEnabled) problems.push('SWAGGER_ENABLED must be false in production');
   if (!config.cookie.secure) problems.push('COOKIE_SECURE must be true in production');
-  if (!config.cookie.name.startsWith(COOKIE_HOST_PREFIX)) {
-    problems.push(`COOKIE_NAME must start with ${COOKIE_HOST_PREFIX} in production`);
+  if (config.cookie.name !== `${COOKIE_HOST_PREFIX}sid`) {
+    problems.push(`COOKIE_NAME must be ${COOKIE_HOST_PREFIX}sid in production`);
   }
   if (config.cors.origins.some((origin) => !origin.startsWith('https://'))) {
     problems.push('CORS_ORIGINS must all be https in production');

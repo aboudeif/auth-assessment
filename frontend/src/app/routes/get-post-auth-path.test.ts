@@ -12,12 +12,18 @@ describe('getPostAuthPath', () => {
   });
 
   it.each([
+    { from: { pathname: '/signin' } },
+    { from: { pathname: '/signup' } },
+    { from: { pathname: '/' } },
+    { from: { pathname: '/settings' } },
+    { from: { pathname: '//welcome' } },
+    { from: { pathname: '/\\welcome' } },
     { from: { pathname: 'https://example.com' } },
     { from: { pathname: '//example.com' } },
     { from: { pathname: '/\\example.com' } },
     { from: { pathname: 42 } },
     null,
-  ])('falls back to the welcome route for an unsafe or malformed destination', (state) => {
+  ])('falls back to the welcome route for a disallowed or malformed destination', (state) => {
     expect(getPostAuthPath(state)).toBe('/welcome');
   });
 });

@@ -1,6 +1,6 @@
 import type { Server } from 'node:http';
 
-import { VersioningType } from '@nestjs/common';
+import { HttpStatus, VersioningType } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
@@ -10,6 +10,7 @@ import helmet from 'helmet';
 import { apiErrorMiddleware } from './common/api-error.middleware';
 import { createValidationPipe } from './common/validation';
 import type { AppConfig } from './config/app-config';
+import { ApiErrorDto } from './modules/auth/presentation/dto/api-error.dto';
 
 export const API_PREFIX = 'api';
 const DOCS_PATH = `/${API_PREFIX}/docs`;
@@ -65,7 +66,21 @@ function setUpSwagger(app: NestExpressApplication, config: AppConfig): void {
       .setTitle('Auth API')
       .setDescription('Sign up, sign in and session management.')
       .setVersion(API_DOCUMENT_VERSION)
+      .addServer(
+        'http://localhost:8080',
+        'Local full-stack Docker runtime (Nginx same-origin entry point)',
+      )
+      .addServer('http://localhost:3000', 'Local backend in direct development')
+      .addTag('auth', 'Sign-up, sign-in, sign-out and the current session')
+      .addTag('health', 'Readiness of the API and its database connection')
       .addCookieAuth(config.cookie.name)
+      // No single operation returns 404 for its own resource. This documents the
+      // platform-level response for unknown routes under /api/v1, which the error
+      // mapper turns into the stable NOT_FOUND contract.
+      .addGlobalResponse(HttpStatus.NOT_FOUND, {
+        type: ApiErrorDto,
+        description: 'No route matches the requested path under /api/v1 (code NOT_FOUND).',
+      })
       .build(),
   );
   SwaggerModule.setup(DOCS_PATH, app, document);

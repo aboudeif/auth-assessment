@@ -1,5 +1,14 @@
 # App-only Compose file.
 # It intentionally does not define MongoDB or any database volume.
+# It attaches only the api and web services to the network of the
+# already-running database stack (see DOCKER-DEPLOYMENT.md).
+# The API now authenticates to MongoDB as the least-privilege application
+# user. The username/password must match the values the database container
+# was created with: the MONGO_APP_USERNAME / MONGO_APP_PASSWORD values from
+# the repository-root .env when one exists, otherwise the dev-only defaults
+# below. The app user is created only when MongoDB initializes a fresh data
+# directory; after enabling auth, an existing database volume needs
+# `npm run db:reset` before the API can connect.
 services:
   api:
     build:
@@ -8,16 +17,16 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: development
-      PORT: "3000"
+      PORT: '3000'
       LOG_LEVEL: info
-      SWAGGER_ENABLED: "false"
-      MONGODB_URI: mongodb://mongo:27017/auth_assessment
+      SWAGGER_ENABLED: 'false'
+      MONGODB_URI: mongodb://${MONGO_APP_USERNAME:-auth_app}:${MONGO_APP_PASSWORD:-dev-only-change-me-app}@mongo:27017/auth_assessment?authSource=auth_assessment
       CORS_ORIGINS: http://localhost:8080
       COOKIE_NAME: sid
-      COOKIE_SECURE: "false"
-      TRUST_PROXY_HOPS: "1"
+      COOKIE_SECURE: 'false'
+      TRUST_PROXY_HOPS: '1'
     expose:
-      - "3000"
+      - '3000'
     healthcheck:
       test:
         - CMD
@@ -39,12 +48,16 @@ services:
     depends_on:
       api:
         condition: service_healthy
+    # Nginx listens on port 8080 inside the container (deploy/nginx/default.conf).
     ports:
-      - "127.0.0.1:8080:80"
+      - '127.0.0.1:8080:8080'
     networks:
       - existing-auth-assessment
 
 networks:
   existing-auth-assessment:
     external: true
+    # Created by the database stack (docker-compose.db.yml). Its project name
+    # is pinned to `auth-assessment` in that file, so this network name does
+    # not depend on the checkout directory name.
     name: auth-assessment_default

@@ -14,5 +14,6 @@ export const ERROR_MESSAGES: Readonly<Record<ErrorCode, string>> = {
   NOT_FOUND: 'Resource not found.',
   PAYLOAD_TOO_LARGE: 'The request body is too large.',
   BAD_REQUEST: 'Bad request.',
+  SERVICE_UNAVAILABLE: 'The service is temporarily unavailable.',
   INTERNAL_ERROR: 'Internal server error.',
 };

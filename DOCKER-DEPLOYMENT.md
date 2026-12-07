@@ -14,11 +14,27 @@ The existing MongoDB container is expected to remain:
 
 `compose.app.yml` contains **no MongoDB service**, **no database volume**, and
 **no `.env` file copy step**. It attaches only the `api` and `web` services to
-the already-existing external network. The API reaches MongoDB at
-`mongodb://mongo:27017/auth_assessment` using Docker's internal DNS.
+the already-existing external network. The API reaches MongoDB using Docker's
+internal DNS, authenticating as the least-privilege application user:
+
+`mongodb://auth_app:<password>@mongo:27017/auth_assessment?authSource=auth_assessment`
+
+The password must match the `MONGO_APP_PASSWORD` the database container was
+created with: the value from the repository-root `.env` when one exists,
+otherwise the dev-only default `dev-only-change-me-app` (see
+`docker-compose.db.yml`). The application user is created only when MongoDB
+initializes a fresh data directory; after enabling authentication, an existing
+database volume needs `npm run db:reset` before the API can connect (this
+deletes the local development data).
+
+The network name `auth-assessment_default` is pinned by `name: auth-assessment`
+in `docker-compose.db.yml`, so it does not depend on the checkout directory
+name.
 
 Do not replace the existing root `docker-compose.yml` with this file. Do not
-run `docker compose down -v`, `docker volume rm`, or any database reset command.
+run `docker compose down -v`, `docker volume rm`, or any other database
+reset command. The only intentional reset is `npm run db:reset` (see above),
+which deletes the local development data.
 
 ## Preflight (read-only)
 

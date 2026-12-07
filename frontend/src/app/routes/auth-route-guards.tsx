@@ -8,6 +8,28 @@ interface RouteGateProps {
   readonly access: 'guest' | 'authenticated' | 'root';
 }
 
+/**
+ * Route gate driven entirely by the `/auth/me` query (`useAuthState`); no
+ * client-side boolean decides access.
+ *
+ * Props:
+ * - `access` (required): `'guest'` renders the route only for unauthenticated
+ *   visitors, `'authenticated'` only for signed-in users, and `'root'` redirects
+ *   `/` to `/welcome` when signed in and to `/signin` otherwise.
+ *
+ * States:
+ * - While the session is being checked it renders a loading message
+ *   (`routes.checkingSession`, `role="status"`).
+ * - If the session check fails it renders the error page with a retry button
+ *   (`routes.sessionCheckFailed`); retrying re-runs the `/me` query.
+ * - A guest visiting a guest-only route while signed in is redirected to
+ *   `/welcome`; an unauthenticated visitor on a protected route is redirected
+ *   to `/signin` with the attempted location kept in `state.from` so the
+ *   sign-in page can send them back afterwards.
+ *
+ * The three exported wrappers are the only public API; `RouteGate` itself is
+ * not rendered directly.
+ */
 function RouteGate({ access }: RouteGateProps) {
   const auth = useAuthState();
   const location = useLocation();

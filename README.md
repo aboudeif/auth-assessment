@@ -39,9 +39,62 @@ npm run db:up
 
 Run `npm run dev` and `npm run dev:frontend` in separate terminals, then open `http://localhost:5173`. Stop the frontend and backend processes before stopping MongoDB with `npm run db:down`. This command does not remove the MongoDB data volume.
 
-### Full-stack Docker runtime (reuse the existing MongoDB)
+### Full-stack Docker runtime
 
-The full-stack runtime is split deliberately: the root `docker-compose.yml` provides the MongoDB-only service, while `compose.app.yml` starts only the API and web containers. The app Compose file attaches to the existing external Docker network `auth-assessment_default`; it does **not** define another MongoDB service or database volume.
+The root `docker-compose.yml` is the **full authenticated stack**: MongoDB, the API, and the web (Nginx) container on one origin. MongoDB is started with a root user and a database-scoped application user (created by `deploy/mongo/01-create-app-user.js`); the API connects with the application user's credentials and `authSource`. MongoDB is not published to the host, and its data lives in the named `mongo-data` volume.
+
+Create the root Compose environment file and set both MongoDB passwords before first startup:
+
+```bash
+cp -n .env.example .env
+```
+
+Use throwaway local values. Keep `MONGO_APP_PASSWORD` URL-safe (letters, digits, underscores, and hyphens) because Compose assembles it into a MongoDB URI. Do not commit `.env`.
+
+Validate the full-stack configuration and start all three services:
+
+```bash
+docker compose config --quiet &&
+docker compose up -d --build &&
+docker compose ps
+```
+
+Open `http://localhost:8080`. Check the API health endpoint:
+
+```bash
+curl -i http://localhost:8080/api/v1/health
+```
+
+The expected successful response is HTTP `200` with `{"status":"ok"}`.
+
+View application logs:
+
+```bash
+docker compose logs --tail=100 mongo api web
+```
+
+Stop the stack without deleting data:
+
+```bash
+docker compose down
+```
+
+This command leaves the MongoDB data volume untouched. Do not use `docker compose down -v` or `docker volume rm` for this setup. The full-stack Compose configuration binds the web app to `127.0.0.1:8080` and is intended for local HTTP testing, not direct public-internet deployment. It uses development cookie settings (`COOKIE_SECURE=false`); production deployment requires HTTPS and production-safe cookie and origin settings. See [Docker deployment guide](DOCKER-DEPLOYMENT.md) before changing the proxy topology or production settings.
+
+### MongoDB-only development database
+
+`docker-compose.db.yml` provides **only the MongoDB service** (`auth-assessment-mongo`, loopback-only `127.0.0.1:27017`, named `mongo-data` volume). It is the database used by direct host/WSL development:
+
+```bash
+npm run db:up
+npm run db:down
+```
+
+`db:down` does not remove the MongoDB data volume.
+
+### App-only overlay (reuse an existing MongoDB)
+
+`compose.app.yml` starts **only the API and web containers**. It defines no MongoDB service or database volume; it attaches to the existing external Docker network `auth-assessment_default` and expects the `auth-assessment-mongo` container from `docker-compose.db.yml` to already be running.
 
 Before starting the application containers, confirm that the existing database container and network are available:
 
@@ -50,7 +103,7 @@ docker ps --filter name=auth-assessment-mongo
 docker network inspect auth-assessment_default --format '{{.Name}}'
 ```
 
-If MongoDB is not running in a fresh local environment, start the MongoDB-only service once with `npm run db:up`. Do not run a database reset or remove its volume. The API connects to the existing MongoDB service using Docker's internal service DNS at `mongodb://mongo:27017/auth_assessment`.
+If MongoDB is not running in a fresh local environment, start the MongoDB-only service once with `npm run db:up`. Do not run a database reset or remove its volume. The API connects to the existing MongoDB service using Docker's internal service DNS at the **unauthenticated** URI `mongodb://mongo:27017/auth_assessment`. That unauthenticated URI is overlay-only: the full stack in the root `docker-compose.yml` connects with the authenticated application user instead.
 
 Validate the app Compose configuration and start the API and web containers:
 
@@ -145,4 +198,6 @@ AI.md           AI-assistance disclosure for assessment submission
 - [Runtime and deployment notes](docs/runtime-and-deployment.md)
 - [Phase 7 application notes](Apply-Phase-7.md)
 
-A GitHub Actions workflow is configured for quality, HTTP E2E, container, OpenAPI, and Postman verification gates; it still needs a successful run in the repository's GitHub environment. The manual browser matrix in `docs/frontend-acceptance.md` still requires a real browser/device check before it can be marked complete.
+## Continuous integration
+
+The GitHub Actions workflow (`.github/workflows/ci.yml`) runs these gates on pushes and pull requests: formatting, lint, typecheck, backend unit tests, backend integration tests, backend HTTP E2E tests, frontend tests, the production build, Postman CLI suites against a live disposable Compose stack, the two dependency-audit gates (`npm audit --omit=dev --audit-level=moderate` for production dependencies and `npm audit --audit-level=high` across the full tree), OpenAPI snapshot parity, Compose configuration validation, and Docker image builds for the API and web services. The workflow has not yet completed a successful run in the repository's GitHub environment; inspect the Actions run and fix any failure before treating CI as green. The manual browser matrix in `docs/frontend-acceptance.md` still requires a real browser/device check before it can be marked complete.

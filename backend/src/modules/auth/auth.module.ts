@@ -54,7 +54,14 @@ import { SessionCookieService } from './presentation/session-cookie.service';
     ThrottlerModule.forRootAsync({
       inject: [APP_CONFIG],
       useFactory: (config: AppConfig) => ({
-        throttlers: [{ ttl: config.rateLimit.ttlMs, limit: config.rateLimit.limit }],
+        // One named bucket per throttled route, both fed by the same env-driven budget
+        // (THROTTLE_LIMIT / THROTTLE_TTL_SECONDS). Each route skips the bucket that
+        // is not theirs (see AuthController), so sign-ups can no longer spend
+        // sign-ins' budget and vice versa.
+        throttlers: [
+          { name: 'signup', ttl: config.rateLimit.ttlMs, limit: config.rateLimit.limit },
+          { name: 'signin', ttl: config.rateLimit.ttlMs, limit: config.rateLimit.limit },
+        ],
       }),
     }),
   ],

@@ -25,7 +25,7 @@ import {
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { SkipThrottle, Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 
 import type { AuthenticatedUser } from '../application/authenticated-user';
@@ -57,6 +57,14 @@ export class AuthController {
 
   @Post('signup')
   @UseGuards(ThrottlerGuard)
+  // The budget itself lives in AuthModule (THROTTLE_LIMIT / THROTTLE_TTL_SECONDS); the
+  // empty override only names this route's bucket. With named throttlers the guard
+  // checks every configured bucket unless skipped, so @SkipThrottle is what keeps
+  // the signin bucket off this route. Do not put literal numbers here: the Postman
+  // core suite issues more than 5 sign-ups from one client and relies on
+  // THROTTLE_LIMIT=20.
+  @Throttle({ signup: {} })
+  @SkipThrottle({ signin: true })
   @ApiCreatedResponse({
     type: AuthResponseDto,
     description:
@@ -94,6 +102,10 @@ export class AuthController {
   @Post('signin')
   @HttpCode(HttpStatus.OK)
   @UseGuards(ThrottlerGuard)
+  // See signUp: the budget lives in AuthModule; this names the signin bucket and
+  // skips the signup bucket, so each route keeps its own 5 req / 60 s budget.
+  @Throttle({ signin: {} })
+  @SkipThrottle({ signup: true })
   @ApiOkResponse({
     type: AuthResponseDto,
     description: 'Signed in and sets the HttpOnly, SameSite=Strict, Path=/ session cookie.',
@@ -167,7 +179,13 @@ export class AuthController {
   @Get('me')
   @UseGuards(SessionAuthGuard)
   @ApiCookieAuth()
-  @ApiOkResponse({ type: AuthResponseDto })
+  @ApiOkResponse({
+    type: AuthResponseDto,
+    description:
+      'Returns the current authenticated user for the valid session cookie. ' +
+      'The session is re-validated on every call: expired sessions and sessions whose user ' +
+      'no longer exists are rejected with 401 UNAUTHENTICATED, never with a user payload.',
+  })
   @ApiUnauthorizedResponse({ ...ERROR_RESPONSE, description: 'UNAUTHENTICATED.' })
   @ApiInternalServerErrorResponse({ ...ERROR_RESPONSE, description: 'INTERNAL_ERROR.' })
   me(@CurrentUser() user: AuthenticatedUser): AuthResponseDto {

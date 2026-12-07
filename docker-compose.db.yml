@@ -1,17 +1,42 @@
-
 # Lightweight MongoDB-only profile for running the API directly from the host/WSL.
-# This intentionally remains loopback-bound and isolated from the authenticated full-stack volume.
+# The database now authenticates like the full stack: a root administrator plus
+# a least-privilege application user (readWrite on MONGO_DATABASE only), created
+# by deploy/mongo/01-create-app-user.js. Credentials come from the
+# repository-root .env (see .env.example) and fall back to the dev-only
+# placeholders below; keep the application password in sync with the
+# MONGODB_URI in backend/.env.example and compose.app.yml.
+# This stays loopback-bound (127.0.0.1) and is local-only: never port-forward
+# it or point it at a shared network. The users are created only when MongoDB
+# initializes a fresh data directory, so an existing volume needs
+# `npm run db:reset` once before the API can connect (this deletes the local
+# development data).
+name: auth-assessment
+
 services:
   mongo:
-    image: mongo:7
+    image: mongo:7.0
     container_name: auth-assessment-mongo
     restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: ${MONGO_DATABASE:-auth_assessment}
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-auth_root}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-dev-only-change-me-root}
+      MONGO_APP_USERNAME: ${MONGO_APP_USERNAME:-auth_app}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:-dev-only-change-me-app}
     ports:
       - '127.0.0.1:27017:27017'
     volumes:
       - mongo-data:/data/db
+      - ./deploy/mongo/01-create-app-user.js:/docker-entrypoint-initdb.d/01-create-app-user.js:ro
     healthcheck:
-      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet
+          --username "$$MONGO_INITDB_ROOT_USERNAME"
+          --password "$$MONGO_INITDB_ROOT_PASSWORD"
+          --authenticationDatabase admin
+          --eval "db.adminCommand('ping').ok"
       interval: 10s
       timeout: 5s
       retries: 5

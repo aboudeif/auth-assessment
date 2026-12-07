@@ -40,7 +40,10 @@ export function useSignOut() {
     mutationFn: authApi.signOut,
     onSuccess: async () => {
       await queryClient.cancelQueries({ queryKey: authQueryKeys.currentUser });
-      queryClient.setQueryData(authQueryKeys.currentUser, null);
+      // Drop the cached user outright instead of writing null over it: no signed-in
+      // UI can render from stale data afterwards, and any still-mounted /me
+      // observer re-verifies against the server (401 -> null -> unauthenticated).
+      queryClient.removeQueries({ queryKey: authQueryKeys.currentUser });
     },
   });
 }

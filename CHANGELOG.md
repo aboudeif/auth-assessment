@@ -2,6 +2,18 @@
 
 All notable project changes are documented here. This project follows Semantic Versioning for releases.
 
+## 0.1.0 — 2026-12-07
+
+### Fixed
+
+- Corrected the README Docker section: the root `docker-compose.yml` is the full authenticated stack, `docker-compose.db.yml` is the MongoDB-only development database, and `compose.app.yml` is an app-only overlay onto a pre-existing unauthenticated database.
+- Corrected the CI-gates claims in the README, security guide, and Phase 7 notes to describe the gates the GitHub Actions workflow runs (format, lint, typecheck, unit, integration, HTTP E2E, frontend tests, build, Postman CLI against a live stack, two dependency-audit gates, OpenAPI parity, Compose validation, Docker builds).
+- Replaced the committed Postman test password in `postman/environments/auth-assessment-local.environment.yaml` with a placeholder; the value remains in git history and must be rotated if it was ever reused elsewhere.
+- Deleted the dead language switcher and the unregistered Arabic translation resource to match the English-only scope; no other file referenced them.
+- Added JSDoc for the reusable auth components (`AuthCard`, `AuthFormLayout`, `AuthBrandPanel`) and the route gate (`RouteGate`).
+- Added a static fallback `<title>` to `frontend/index.html` and fixed the backend guide's environment-file path (`backend/.env.example`).
+- OpenAPI polish via Swagger decorators and the document builder: `GET /auth/me` 200 is described, a global 404 response documents the unknown-route `NOT_FOUND` contract, and the document now lists its servers and tags.
+
 ## Unreleased
 
 ### Added

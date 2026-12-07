@@ -6,7 +6,7 @@ Authentication uses Argon2id password hashing and opaque, server-generated sessi
 
 ## Runtime and setup
 
-Use the exact Node.js version pinned at the repository root (`.nvmrc`, currently `24.23.0`). For direct host/WSL development, create `backend/.env` from `.env.example` and start the isolated MongoDB-only service with `npm run db:up`. For the same-origin container runtime, use the root `.env.example` and full-stack Compose instructions in `../docs/runtime-and-deployment.md`.
+Use the exact Node.js version pinned at the repository root (`.nvmrc`, currently `24.23.0`). For direct host/WSL development, create `backend/.env` from `backend/.env.example` and start the isolated MongoDB-only service with `npm run db:up`. For the same-origin container runtime, use the root `.env.example` and full-stack Compose instructions in `../docs/runtime-and-deployment.md`.
 
 The backend environment is validated at startup. See `.env.example` for the development defaults and `../docs/technical-requirements.md` for the normative requirements. Never commit a real `.env` file or secrets.
 

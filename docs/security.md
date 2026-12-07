@@ -27,12 +27,14 @@ passwords, raw tokens, token hashes.
 
 ## Dependencies and advisory policy
 
-The lockfile is committed and CI uses `npm ci`. CI applies two explicit gates:
+The lockfile is committed and CI uses `npm ci`. CI applies two explicit audit gates, defined in `.github/workflows/ci.yml`:
 
 - `npm audit --omit=dev --audit-level=moderate` blocks moderate-or-higher findings in production dependencies.
 - `npm audit --audit-level=high` blocks high-or-critical findings across the complete dependency graph, including build/test tooling.
 
-The full audit output supplied during the review reported 21 moderate entries, with the reported dependency paths centered on `glob` / `minimatch` through `@nestjs/cli` and Jest tooling. npm proposed resolving this through `npm audit fix --force`, which would upgrade `@nestjs/cli` to major version 12. That breaking upgrade was not applied blindly. The two CI gates make the runtime-versus-tooling boundary explicit; if the production-only audit reports a finding, the workflow fails and it must be resolved or separately assessed before accepting the risk. Revisit the tooling advisories when compatible upstream patches or a deliberate Nest/Jest upgrade are available. Do not describe the full dependency graph as vulnerability-free while these moderate findings remain.
+No other audit gate runs in CI. Do not claim a threshold or scope beyond these two commands.
+
+The full audit output supplied during the review reported 21 moderate entries, with the reported dependency paths centered on `glob` / `minimatch` through `@nestjs/cli` and Jest tooling. npm proposed resolving this through `npm audit fix --force`, which would upgrade `@nestjs/cli` to major version 12. That breaking upgrade was not applied blindly. The two CI gates make the runtime-versus-tooling boundary explicit: the moderate tooling advisories pass the full-tree gate (which only blocks high-or-critical findings) and do not touch the production-only gate, so they do not fail the workflow; if the production-only audit reports a finding, the workflow fails and it must be resolved or separately assessed before accepting the risk. Revisit the tooling advisories when compatible upstream patches or a deliberate Nest/Jest upgrade are available. Do not describe the full dependency graph as vulnerability-free while these moderate findings remain.
 
 Run `npm audit` locally before submission and review the complete output, not only the CI threshold result.
 

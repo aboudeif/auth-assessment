@@ -6,6 +6,18 @@ interface AuthCardProps extends PropsWithChildren {
   readonly footer: ReactNode;
 }
 
+/**
+ * Card shell for the sign-in and sign-up forms.
+ *
+ * Props:
+ * - `title` (required): the page heading, rendered as the card's `<h1>`.
+ * - `description` (required): one short line under the heading explaining the form.
+ * - `footer` (required): the bottom row, normally the link to the other auth page.
+ * - `children` (required): the form itself, rendered between the heading and the footer.
+ *
+ * The card has no variants or callbacks of its own; validation, submission and
+ * navigation live in the page that renders it.
+ */
 export function AuthCard({ title, description, footer, children }: AuthCardProps) {
   return (
     <section className="w-full max-w-md rounded-[1.75rem] border border-stone-200 bg-white p-6 shadow-[0_24px_80px_-48px_rgba(28,25,23,0.38)] sm:p-9">
