@@ -9,16 +9,22 @@ import {
 } from './credentials-policy';
 
 describe('credentials policy (shared fixtures)', () => {
-  it.each(fixtures.password)('password: $description', ({ value, codes }) => {
-    expect(validatePassword(value)).toEqual(codes);
+  it.each(fixtures.password)('password: $description', ({ value, codes, valid }) => {
+    const violations = validatePassword(value);
+    expect(violations).toEqual(codes);
+    expect(violations.length === 0).toBe(valid);
   });
 
-  it.each(fixtures.name)('name: $description', ({ value, codes }) => {
-    expect(validateName(value)).toEqual(codes);
+  it.each(fixtures.name)('name: $description', ({ value, codes, valid }) => {
+    const violations = validateName(value);
+    expect(violations).toEqual(codes);
+    expect(violations.length === 0).toBe(valid);
   });
 
-  it.each(fixtures.email)('email: $description', ({ value, codes }) => {
-    expect(validateEmail(value)).toEqual(codes);
+  it.each(fixtures.email)('email: $description', ({ value, codes, valid }) => {
+    const violations = validateEmail(value);
+    expect(violations).toEqual(codes);
+    expect(violations.length === 0).toBe(valid);
   });
 });
 

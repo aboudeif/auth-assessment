@@ -1,0 +1,15 @@
+$kind: http-request
+description: ''
+url: '{{baseUrl}}/api/v1/auth/me'
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Current user — authenticated', function () {
+        pm.response.to.have.status(200);
+        const payload = pm.response.json();
+        pm.expect(payload.user.email).to.eql(pm.environment.get('signupEmail'));
+        pm.expect(payload.user).to.not.have.property('passwordHash');
+      });
+    language: text/javascript
+order: 15000

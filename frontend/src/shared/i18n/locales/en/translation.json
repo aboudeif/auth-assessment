@@ -1,0 +1,85 @@
+{
+  "app": {
+    "brand": "Access",
+    "eyebrow": "Secure account access",
+    "documentTitle": "Access — Authentication Assessment",
+    "panelTitle": "Your account, ready when you are.",
+    "panelDescription": "A straightforward and secure way to access your application workspace.",
+    "securityNote": "Your session is managed by an HttpOnly cookie that JavaScript cannot read.",
+    "footer": "Authentication Assessment · Secure session access"
+  },
+  "auth": {
+    "fields": {
+      "email": "Email address",
+      "emailPlaceholder": "you@example.com",
+      "name": "Full name",
+      "namePlaceholder": "Your name",
+      "password": "Password",
+      "passwordPlaceholder": "Enter your password"
+    },
+    "signin": {
+      "title": "Sign in",
+      "description": "Enter your account details to continue to your application.",
+      "rememberMe": "Remember me",
+      "submit": "Sign in",
+      "noAccount": "New here?",
+      "createAccountLink": "Create an account"
+    },
+    "signup": {
+      "title": "Create your account",
+      "description": "Use your email address and create a strong password to get started.",
+      "passwordHint": "Use at least {{minLength}} characters, including a letter, a number and a special character.",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "signInLink": "Sign in"
+    }
+  },
+  "application": {
+    "eyebrow": "Your workspace",
+    "welcome": "Welcome to the application.",
+    "signedInAs": "You are signed in as {{name}}.",
+    "signOut": "Sign out"
+  },
+  "routes": {
+    "checkingSession": "Checking your session…",
+    "sessionCheckFailed": "We could not verify your session",
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "The page you requested does not exist.",
+    "returnHome": "Return to the application",
+    "notFoundCode": "404"
+  },
+  "common": {
+    "retry": "Try again",
+    "creatingAccount": "Creating account…",
+    "signingIn": "Signing in…",
+    "signingOut": "Signing out…"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "NETWORK_ERROR": "We could not reach the server. Check your connection and try again.",
+    "REQUEST_TIMEOUT": "The request took too long. Please try again.",
+    "INVALID_RESPONSE": "The server returned an unexpected response.",
+    "VALIDATION_FAILED": "Check the information you entered.",
+    "EMAIL_ALREADY_EXISTS": "An account with this email address already exists.",
+    "INVALID_CREDENTIALS": "The email address or password is incorrect.",
+    "UNAUTHENTICATED": "Your session is no longer valid. Please sign in again.",
+    "FORBIDDEN_ORIGIN": "This request was blocked. Refresh the page and try again.",
+    "RATE_LIMITED": "There have been too many attempts. Please try again later.",
+    "NOT_FOUND": "The requested resource could not be found.",
+    "PAYLOAD_TOO_LARGE": "The submitted information is too large.",
+    "BAD_REQUEST": "The request could not be processed.",
+    "INTERNAL_ERROR": "A server error occurred. Please try again."
+  },
+  "validation": {
+    "generic": "Check this field and try again.",
+    "EMAIL_INVALID": "Enter a valid email address.",
+    "NAME_TOO_SHORT": "Your name must contain at least {{minLength}} characters.",
+    "NAME_TOO_LONG": "Your name must contain no more than {{maxLength}} characters.",
+    "PASSWORD_REQUIRED": "Enter your password.",
+    "PASSWORD_TOO_SHORT": "Your password must contain at least {{minLength}} characters.",
+    "PASSWORD_TOO_LONG": "Your password must contain no more than {{maxLength}} characters.",
+    "PASSWORD_MISSING_LETTER": "Add at least one letter to your password.",
+    "PASSWORD_MISSING_NUMBER": "Add at least one number to your password.",
+    "PASSWORD_MISSING_SPECIAL": "Add at least one special character to your password."
+  }
+}

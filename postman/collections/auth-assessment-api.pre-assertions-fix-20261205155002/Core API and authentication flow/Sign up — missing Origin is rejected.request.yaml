@@ -1,0 +1,23 @@
+$kind: http-request
+description: This state-changing request deliberately omits Origin to verify the OriginGuard contract.
+url: '{{baseUrl}}/api/v1/auth/signup'
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "missing-origin@example.test",
+      "name": "Valid Test Name",
+      "password": "Assessment-123!"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.response.to.have.status(403);
+      const payload = pm.response.json();
+      pm.expect(payload.code).to.eql('FORBIDDEN_ORIGIN');
+    language: text/javascript
+order: 2000
