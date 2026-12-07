@@ -1,0 +1,17 @@
+name: auth-assessment-local
+values:
+  - key: baseUrl
+    value: http://localhost:3000
+    enabled: true
+  - key: noCookieBaseUrl
+    value: http://127.0.0.1:3000
+    enabled: true
+  - key: frontendOrigin
+    value: http://localhost:5173
+    enabled: true
+  - key: testName
+    value: Postman Test User
+    enabled: true
+  - key: testPassword
+    value: Local-Test-Only-123!
+    enabled: true
