@@ -25,6 +25,12 @@ COPY --from=build /workspace/frontend/dist /usr/share/nginx/html
 # runtime; the nginx user must own that directory.
 RUN chown -R nginx:nginx /var/cache/nginx
 
+# The image's /etc/nginx/nginx.conf already sets `pid /var/run/nginx.pid;`.
+# The -g flag in CMD would add a second pid directive, which nginx rejects
+# ("pid" directive is duplicate, emerg, container exits). Drop the image's
+# pid line; the pid lives in /tmp instead (see CMD).
+RUN sed -i '/^[[:space:]]*pid[[:space:]]/d' /etc/nginx/nginx.conf
+
 USER nginx
 
 EXPOSE 8080
