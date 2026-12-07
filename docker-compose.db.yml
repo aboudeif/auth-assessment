@@ -1,0 +1,20 @@
+
+# Lightweight MongoDB-only profile for running the API directly from the host/WSL.
+# This intentionally remains loopback-bound and isolated from the authenticated full-stack volume.
+services:
+  mongo:
+    image: mongo:7
+    container_name: auth-assessment-mongo
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:27017:27017'
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mongo-data:
