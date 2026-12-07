@@ -31,14 +31,6 @@ jobs:
       - name: Check formatting
         run: npm run format:check
 
-      # TEMPORARY diagnostic (remove after the E2E spec is Prettier-clean):
-      # show exactly what Prettier would change in the one flagged file.
-      - name: Show Prettier diff for the E2E spec
-        if: failure()
-        run: |
-          npx prettier --write backend/test/e2e/auth.e2e-spec.ts
-          git diff -- backend/test/e2e/auth.e2e-spec.ts || true
-
       - name: Lint
         run: npm run lint
 

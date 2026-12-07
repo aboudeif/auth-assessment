@@ -8,9 +8,7 @@ import request from 'supertest';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { loadAppConfig } from '../../src/config/app-config';
-import type {
-  SessionTokenGenerator,
-} from '../../src/modules/auth/application/ports/session-token-generator.port';
+import type { SessionTokenGenerator } from '../../src/modules/auth/application/ports/session-token-generator.port';
 import { CLOCK, SESSION_TOKEN_GENERATOR } from '../../src/modules/auth/auth.tokens';
 import {
   SESSION_MODEL_NAME,
@@ -517,8 +515,7 @@ describe('Authentication HTTP E2E', () => {
     const tokenHash = getContext().tokenGenerator.hashToken(rawToken);
 
     const startedAt = clock.now();
-    const readSession = () =>
-      getContext().sessionModel.findOne({ tokenHash }).lean().exec();
+    const readSession = () => getContext().sessionModel.findOne({ tokenHash }).lean().exec();
 
     const initial = await readSession();
     expect(initial).not.toBeNull();
@@ -563,8 +560,7 @@ describe('Authentication HTTP E2E', () => {
     const tokenHash = getContext().tokenGenerator.hashToken(rawToken);
 
     const startedAt = clock.now();
-    const readSession = () =>
-      getContext().sessionModel.findOne({ tokenHash }).lean().exec();
+    const readSession = () => getContext().sessionModel.findOne({ tokenHash }).lean().exec();
 
     // Slide the expiry once so the session is still active near the absolute limit.
     clock.advance(secondsToMs(61));
