@@ -1,0 +1,23 @@
+$kind: http-request
+description: Run this request in the folder runner after a clean 60-second signup throttle window.
+url: '{{baseUrl}}/api/v1/auth/signup'
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+  Origin: '{{frontendOrigin}}'
+body:
+  type: json
+  content: |-
+    {
+      "email": "invalid-email",
+      "name": "Valid Test Name",
+      "password": "Assessment-123!"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.response.to.have.status(400);
+      pm.expect(pm.response.json().code).to.eql('VALIDATION_FAILED');
+    language: text/javascript
+order: 2000

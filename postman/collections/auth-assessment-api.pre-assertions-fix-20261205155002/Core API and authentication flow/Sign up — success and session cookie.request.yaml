@@ -1,0 +1,40 @@
+$kind: http-request
+description: Creates a fresh local test user. Postman stores the HttpOnly cookie in its cookie jar; the script never reads its value.
+url: '{{baseUrl}}/api/v1/auth/signup'
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+  Origin: '{{frontendOrigin}}'
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{signupEmail}}",
+      "name": "{{testName}}",
+      "password": "{{testPassword}}"
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      const runId = pm.variables.replaceIn('{{$guid}}');
+      pm.environment.set('signupRunId', runId);
+      pm.environment.set('signupEmail', `postman.${runId}@example.test`);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.response.to.have.status(201);
+      const payload = pm.response.json();
+      pm.expect(payload).to.have.property('user');
+      pm.expect(Object.keys(payload.user).sort()).to.eql(['createdAt', 'email', 'id', 'name']);
+      pm.expect(payload.user.email).to.eql(pm.environment.get('signupEmail'));
+      pm.expect(payload.user).to.not.have.property('password');
+      pm.expect(payload.user).to.not.have.property('passwordHash');
+      const setCookie = pm.response.headers.get('Set-Cookie') || '';
+      pm.expect(setCookie).to.include('HttpOnly');
+      pm.expect(setCookie.toLowerCase()).to.include('samesite=strict');
+      pm.expect(setCookie).to.include('Path=/');
+      pm.expect(setCookie.toLowerCase()).to.not.include('domain=');
+      pm.environment.set('createdUserId', payload.user.id);
+    language: text/javascript
+order: 5000

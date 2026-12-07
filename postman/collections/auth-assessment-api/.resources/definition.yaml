@@ -1,0 +1,12 @@
+$kind: collection
+id: 6fce4b9a-6a18-4b65-8d52-56a8a4a4c5a1
+name: Auth Assessment API
+description: API contract checks for the NestJS session-based authentication assessment. Uses the real backend API and a same-origin allowlisted Origin header. Session cookies stay in Postman's cookie jar and are never copied into variables or scripts.
+scripts:
+  - type: http:beforeRequest
+    code: // All state-changing requests must send an exact allowlisted Origin header.
+    language: text/javascript
+auth:
+  - id: ''
+    type: noauth
+    name: No Auth

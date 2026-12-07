@@ -1,0 +1,18 @@
+$kind: http-request
+description: Requests with a body must use JSON. Express does not parse this text/plain body and the API returns its stable validation error contract.
+url: '{{baseUrl}}/api/v1/auth/signup'
+method: POST
+headers:
+  Content-Type: text/plain
+  Accept: application/json
+  Origin: '{{frontendOrigin}}'
+body:
+  type: text
+  content: email=plain-text&name=Plain+Text&password=Assessment-123!
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.response.to.have.status(400);
+      pm.expect(pm.response.json().code).to.eql('VALIDATION_FAILED');
+    language: text/javascript
+order: 4000
