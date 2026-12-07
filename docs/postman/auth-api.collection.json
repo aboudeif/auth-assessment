@@ -13,9 +13,7 @@
       "listen": "prerequest",
       "script": {
         "type": "text/javascript",
-        "exec": [
-          "// All state-changing requests must send an exact allowlisted Origin header."
-        ]
+        "exec": ["// All state-changing requests must send an exact allowlisted Origin header."]
       }
     }
   ],

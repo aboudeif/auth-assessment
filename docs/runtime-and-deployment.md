@@ -76,7 +76,7 @@ The backend refuses production startup if Swagger is enabled, the cookie is not 
 
 - `backend/Dockerfile` builds NestJS with the pinned Node 24.23.0 image and installs only backend production dependencies in the runtime stage.
 - `frontend/Dockerfile` builds Vite assets and serves the output through Nginx (`nginx:1.29-alpine`), running as the non-root `nginx` user on port 8080.
-- `deploy/nginx/default.conf` is the single Nginx configuration shipped in the image. It preserves `/api` paths, forwards proxy metadata, serves SPA history fallback, answers `/healthz`, enforces the 10 KiB body limit, and adds browser security headers.
+- `deploy/nginx/default.conf` is the single Nginx configuration shipped in the image. It preserves `/api` paths, forwards proxy metadata, serves SPA history fallback, answers `/healthz`, enforces the 10 KiB body limit (oversized bodies get the JSON `PAYLOAD_TOO_LARGE` contract, not nginx's HTML error page), and adds browser security headers.
 - `deploy/mongo/01-create-app-user.js` creates the least-privilege database user on a fresh full-stack volume.
 - `docker-compose.db.yml` and `compose.app.yml` use the same authenticated database user as the full stack for local development; the application user is created only on a fresh database volume.
 - Image versions are pinned: `mongo:7.0` in both Compose files and `nginx:1.29-alpine` in `frontend/Dockerfile`.
