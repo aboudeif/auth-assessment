@@ -49,8 +49,221 @@ jobs:
       - name: Validate app-only Compose configuration
         run: docker compose -f compose.app.yml config --quiet
 
+      - name: Validate full-stack Compose configuration
+        run: docker compose -f docker-compose.yml config --quiet
+      - name: Validate database-only Compose file
+        run: docker compose -f docker-compose.db.yml config --quiet
+
       - name: Build API image
         run: docker build --file backend/Dockerfile --tag auth-assessment-api:ci .
 
       - name: Build web image
         run: docker build --file frontend/Dockerfile --tag auth-assessment-web:ci .
+
+  e2e:
+    name: HTTP end-to-end tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The E2E suite runs against mongodb-memory-server (in-memory
+      # MongoDB, see backend/test/e2e/auth.e2e-spec.ts), so no database
+      # service container is required. The first run downloads a
+      # mongod binary; the suite allows 120 s for setup.
+      - name: Run HTTP end-to-end tests
+        run: npm run test:e2e
+
+  audit:
+    name: Dependency audit gates
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Gates claimed by docs/security.md ("Dependencies and advisory
+      # policy"). No continue-on-error: a finding fails the build, and
+      # a failing production-only audit must be resolved or separately
+      # assessed before accepting the risk.
+      - name: Audit production dependencies (moderate and above)
+        run: npm audit --omit=dev --audit-level=moderate
+
+      - name: Audit all dependencies (high and above)
+        run: npm audit --audit-level=high
+
+  postman:
+    name: Postman CLI against live Compose stack
+    runs-on: ubuntu-latest
+    env:
+      APP_PORT: '8080'
+      MONGO_DATABASE: auth_assessment
+      MONGO_ROOT_USERNAME: auth_root
+      MONGO_ROOT_PASSWORD: ci-root-pass-01
+      MONGO_APP_USERNAME: auth_app
+      MONGO_APP_PASSWORD: ci-app-pass-01
+      CORS_ORIGINS: http://localhost:8080
+      LOG_LEVEL: info
+      SWAGGER_ENABLED: 'false'
+      POSTMAN_BASE_URL: http://localhost:8080
+      POSTMAN_NO_COOKIE_BASE_URL: http://127.0.0.1:8080
+      POSTMAN_FRONTEND_ORIGIN: http://localhost:8080
+      POSTMAN_TEST_NAME: Temporary Test User
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install pinned Postman CLI
+        run: npm install -g postman-cli@1.97.2
+
+      - name: Generate disposable Postman test password
+        run: |
+          TEST_PASSWORD="Ci-$(openssl rand -hex 8)-7!"
+          echo "::add-mask::${TEST_PASSWORD}"
+          printf 'POSTMAN_TEST_PASSWORD=%s\n' "${TEST_PASSWORD}" >> "${GITHUB_ENV}"
+
+      # Full-stack root docker-compose.yml. --wait covers mongo, api and
+      # web healthchecks, so this job depends on the platform fix for
+      # the web service (port mapping and /healthz); until that lands
+      # the stack never reports healthy.
+      - name: Start full-stack Compose project
+        run: docker compose up -d --build --wait
+        env:
+          THROTTLE_LIMIT: '20'
+
+      - name: Run Postman core suite
+        run: npm run postman:test:ci -- core
+
+      # Per docs/postman/README.md: restore THROTTLE_LIMIT=5 and
+      # recreate the API before the dedicated rate-limit folders.
+      - name: Restore production rate limit and restart API
+        run: docker compose up -d --force-recreate --wait api
+        env:
+          THROTTLE_LIMIT: '5'
+
+      - name: Run Postman sign-up rate-limit suite
+        run: npm run postman:test:ci -- signup-rate-limit
+
+      # Restart the API between the two rate-limit folders to clear
+      # the in-memory rate-limit bucket.
+      - name: Restart API to clear the rate-limit bucket
+        run: docker compose up -d --force-recreate --wait api
+        env:
+          THROTTLE_LIMIT: '5'
+
+      - name: Run Postman sign-in rate-limit suite
+        run: npm run postman:test:ci -- signin-rate-limit
+
+      - name: Tear down Compose stack and database volume
+        if: always()
+        run: docker compose down -v
+
+  openapi:
+    name: OpenAPI parity
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+
+      - name: Start MongoDB
+        run: npm run db:up
+
+      # Same variables the E2E suite passes to loadAppConfig, plus
+      # SWAGGER_ENABLED=true so /api/docs-json is served. Runs the
+      # built backend directly (mirrors backend "start": node dist/main)
+      # against the loopback-only db overlay, not the full stack.
+      - name: Start API with Swagger enabled
+        working-directory: backend
+        env:
+          NODE_ENV: development
+          PORT: '3000'
+          LOG_LEVEL: info
+          MONGODB_URI: mongodb://127.0.0.1:27017/auth_assessment
+          CORS_ORIGINS: http://localhost:5173
+          COOKIE_NAME: sid
+          COOKIE_SECURE: 'false'
+          SWAGGER_ENABLED: 'true'
+          TRUST_PROXY_HOPS: '0'
+          THROTTLE_LIMIT: '5'
+          THROTTLE_TTL_SECONDS: '60'
+          SESSION_IDLE_TTL_MINUTES: '30'
+          SESSION_ABSOLUTE_TTL_HOURS: '8'
+          REMEMBER_IDLE_TTL_DAYS: '7'
+          REMEMBER_ABSOLUTE_TTL_DAYS: '30'
+          SESSION_ACTIVITY_TOUCH_INTERVAL_SECONDS: '60'
+          ARGON2_MEMORY_KIB: '19456'
+          ARGON2_TIME_COST: '2'
+          ARGON2_PARALLELISM: '1'
+          BODY_LIMIT_KB: '10'
+          REQUEST_TIMEOUT_MS: '10000'
+        run: |
+          nohup node dist/main > /tmp/auth-assessment-api.log 2>&1 &
+          printf '%s' "$!" > /tmp/auth-assessment-api.pid
+
+      - name: Wait for API health
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/api/v1/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo 'API did not become healthy; last log lines:'
+          tail -n 100 /tmp/auth-assessment-api.log
+          exit 1
+
+      # scripts/export-openapi.cjs regenerates docs/api/openapi.json
+      # from the live Swagger document and asserts the required
+      # operations and cookie auth are present; git diff then fails
+      # the build on any drift from the committed export.
+      - name: Export OpenAPI and check for drift
+        env:
+          OPENAPI_SOURCE_URL: http://127.0.0.1:3000/api/docs-json
+        run: |
+          npm run openapi:export
+          git diff --exit-code -- docs/api/openapi.json
+
+      - name: Stop API
+        if: always()
+        run: |
+          if [ -f /tmp/auth-assessment-api.pid ]; then
+            kill "$(cat /tmp/auth-assessment-api.pid)" || true
+          fi
+
+      - name: Stop MongoDB and remove volume
+        if: always()
+        run: npm run db:reset
