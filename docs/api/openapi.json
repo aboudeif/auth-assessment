@@ -65,6 +65,16 @@
               }
             }
           },
+          "404": {
+            "description": "No route matches the requested path under /api/v1 (code NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
           "409": {
             "description": "EMAIL_ALREADY_EXISTS.",
             "content": {
@@ -185,6 +195,16 @@
               }
             }
           },
+          "404": {
+            "description": "No route matches the requested path under /api/v1 (code NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
           "413": {
             "description": "PAYLOAD_TOO_LARGE.",
             "content": {
@@ -258,6 +278,16 @@
               }
             }
           },
+          "404": {
+            "description": "No route matches the requested path under /api/v1 (code NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
           "500": {
             "description": "INTERNAL_ERROR.",
             "content": {
@@ -280,7 +310,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Returns the current authenticated user for the valid session cookie. The session is re-validated on every call: expired sessions and sessions whose user no longer exists are rejected with 401 UNAUTHENTICATED, never with a user payload.",
             "content": {
               "application/json": {
                 "schema": {
@@ -291,6 +321,16 @@
           },
           "401": {
             "description": "UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No route matches the requested path under /api/v1 (code NOT_FOUND).",
             "content": {
               "application/json": {
                 "schema": {
@@ -328,8 +368,18 @@
           "200": {
             "description": "The API and its database connection are up."
           },
+          "404": {
+            "description": "No route matches the requested path under /api/v1 (code NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "The database connection is down; returns the stable INTERNAL_ERROR contract.",
+            "description": "The database connection is down; returns the stable SERVICE_UNAVAILABLE contract.",
             "content": {
               "application/json": {
                 "schema": {
@@ -351,8 +401,26 @@
     "version": "1.0",
     "contact": {}
   },
-  "tags": [],
-  "servers": [],
+  "tags": [
+    {
+      "name": "auth",
+      "description": "Sign-up, sign-in, sign-out and the current session"
+    },
+    {
+      "name": "health",
+      "description": "Readiness of the API and its database connection"
+    }
+  ],
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Local full-stack Docker runtime (Nginx same-origin entry point)"
+    },
+    {
+      "url": "http://localhost:3000",
+      "description": "Local backend in direct development"
+    }
+  ],
   "components": {
     "securitySchemes": {
       "cookie": {
@@ -362,6 +430,50 @@
       }
     },
     "schemas": {
+      "ApiErrorDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "VALIDATION_FAILED",
+              "EMAIL_ALREADY_EXISTS",
+              "INVALID_CREDENTIALS",
+              "UNAUTHENTICATED",
+              "FORBIDDEN_ORIGIN",
+              "RATE_LIMITED",
+              "NOT_FOUND",
+              "PAYLOAD_TOO_LARGE",
+              "BAD_REQUEST",
+              "SERVICE_UNAVAILABLE",
+              "INTERNAL_ERROR"
+            ],
+            "description": "Stable, translatable code."
+          },
+          "message": {
+            "type": "string",
+            "description": "English fallback for developers; clients translate by code."
+          },
+          "details": {
+            "type": "object",
+            "description": "Field name to violation codes, e.g. { \"password\": [\"PASSWORD_TOO_SHORT\"] }.",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "statusCode",
+          "code",
+          "message"
+        ]
+      },
       "SignUpDto": {
         "type": "object",
         "properties": {
@@ -427,49 +539,6 @@
           "user"
         ]
       },
-      "ApiErrorDto": {
-        "type": "object",
-        "properties": {
-          "statusCode": {
-            "type": "number"
-          },
-          "code": {
-            "type": "string",
-            "enum": [
-              "VALIDATION_FAILED",
-              "EMAIL_ALREADY_EXISTS",
-              "INVALID_CREDENTIALS",
-              "UNAUTHENTICATED",
-              "FORBIDDEN_ORIGIN",
-              "RATE_LIMITED",
-              "NOT_FOUND",
-              "PAYLOAD_TOO_LARGE",
-              "BAD_REQUEST",
-              "INTERNAL_ERROR"
-            ],
-            "description": "Stable, translatable code."
-          },
-          "message": {
-            "type": "string",
-            "description": "English fallback for developers; clients translate by code."
-          },
-          "details": {
-            "type": "object",
-            "description": "Field name to violation codes, e.g. { \"password\": [\"PASSWORD_TOO_SHORT\"] }.",
-            "additionalProperties": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          }
-        },
-        "required": [
-          "statusCode",
-          "code",
-          "message"
-        ]
-      },
       "SignInDto": {
         "type": "object",
         "properties": {
@@ -496,3 +565,4 @@
     }
   }
 }
+
