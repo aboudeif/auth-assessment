@@ -1,6 +1,6 @@
 import type { Server } from 'node:http';
 
-import { HttpStatus, VersioningType } from '@nestjs/common';
+import { VersioningType } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
