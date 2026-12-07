@@ -47,14 +47,14 @@ The Postman CLI creates `postman/environments/auth-assessment-local.environment.
 
 The following variables are used:
 
-| Variable                                                        | Local value / purpose                                                                               |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `baseUrl`                                                       | `http://localhost:3000`                                                                             |
-| `noCookieBaseUrl`                                               | `http://127.0.0.1:3000` to verify unauthenticated calls without the localhost cookie                |
-| `frontendOrigin`                                                | `http://localhost:5173` for the Origin header                                                       |
-| `testName`                                                      | Display name for a generated test user                                                              |
-| `testPassword`                                                  | Local throwaway password; do not commit it                                                          |
-| `signupRunId`, `signupEmail`, `createdUserId`, `rateLimitRunId` | Runtime variables populated by collection scripts or reserved for the separate rate-limit scenarios |
+| Variable                                                                                   | Local value / purpose                                                                               |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `baseUrl`                                                                                  | `http://localhost:3000`                                                                             |
+| `noCookieBaseUrl`                                                                          | `http://127.0.0.1:3000` to verify unauthenticated calls without the localhost cookie                |
+| `frontendOrigin`                                                                           | `http://localhost:5173` for the Origin header                                                       |
+| `testName`                                                                                 | Display name for a generated test user                                                              |
+| `testPassword`                                                                             | Local throwaway password; do not commit it                                                          |
+| `signupRunId`, `signupEmail`, `createdUserId`, `rateLimitRunId`, `wrongPasswordSignInBody` | Runtime variables populated by collection scripts or reserved for the separate rate-limit scenarios |
 
 The setup script expects the standard Native Git path shown above. If your CLI version reports a different generated path, stop before linting/running and update the path constant in `scripts/postman.mjs` to the actual path; do not copy the file into two locations.
 
@@ -67,7 +67,11 @@ npm run postman:test:core
 
 `postman:test:core` explicitly selects only the **Core API and authentication flow** folder. It does not select either rate-limit folder. Run it only after the API is healthy and the local environment has a valid `testPassword`.
 
-The core suite covers health, origin handling, JSON/content-type validation, sign-up success and validation failures, duplicate email, sign-in, Remember me, authenticated/unauthenticated `/me`, sign-out, revoked-cookie replay, and unexpected/NoSQL-shaped input.
+The core suite covers health, origin handling, JSON/content-type validation, malformed JSON and oversized bodies, sign-up success and validation failures (including invalid names), duplicate email, sign-in (including a wrong-vs-unknown 401 body-equality check), Remember me, authenticated/unauthenticated `/me` (including a forged-cookie rejection), sign-out, revoked-cookie replay, and unexpected/NoSQL-shaped input.
+
+### Cookie flags asserted locally — and one deliberate omission
+
+The collection asserts `HttpOnly`, `SameSite=Strict`, `Path=/`, and the absence of `Domain` on the session cookie. It intentionally does **not** assert `Secure` or the `__Host-` cookie-name prefix: the local stack runs over plain HTTP with `COOKIE_SECURE=false` and `COOKIE_NAME=sid`, so those flags are never present locally. Production cookie flags are covered by the backend E2E suite's production-configuration variant instead. Do not add `Secure` or `__Host-` assertions to this collection without a local HTTPS setup.
 
 ## Rate-limit scenarios — isolated suites
 
@@ -80,7 +84,6 @@ When the YAML source changes intentionally, export a Collection Format v2.1 JSON
 ## Cloud synchronization
 
 Native Git uses `.postman/resources.yaml` to map the local files to cloud resources. Review the mapping and the Postman Issues panel before syncing. Do not use `--push-strategy force-sync` for this project. A normal push can create or update resources, so do not push until the local v3 collection has passed lint and core execution and the Cloud collection has been backed up.
-
 
 ## CI and disposable-environment runs
 
@@ -102,7 +105,6 @@ npm run postman:test:ci -- signin-rate-limit
 
 The Core folder contains more than five sign-up/sign-in requests, so start its disposable test API with `THROTTLE_LIMIT=20`. Restore `THROTTLE_LIMIT=5` and recreate the API before running the dedicated rate-limit folders. Restart the API between the sign-up and sign-in rate-limit folders to clear the in-memory test bucket. Do not weaken the default or production setting to make Core tests pass.
 
-The CI job runs these suites sequentially against an isolated full-stack Compose project. It creates disposable credentials per run and removes the database volume at job end.
-
+The CI job runs these suites against a disposable test environment. The workflow definition in `.github/workflows/ci.yml` is authoritative for the runner, the suite order, and teardown (including credential and volume cleanup); do not rely on this README for CI specifics.
 
 The CI job installs the CLI on a clean GitHub-hosted runner and does not call `postman login` or provide `POSTMAN_API_KEY`. Postman documents that a local file-path run does not need an API key; however, if a local CLI session is already signed in and the Native Git collection is linked to a cloud collection, Postman may upload the run results. Do not run a linked collection from a signed-in session when you need an offline-only run.

@@ -21,6 +21,9 @@ scripts:
         pm.response.to.have.status(401);
         const payload = pm.response.json();
         pm.expect(payload.code).to.eql('INVALID_CREDENTIALS');
+        const previousBody = pm.environment.get('wrongPasswordSignInBody');
+        pm.expect(previousBody).to.be.a('string');
+        pm.expect(payload).to.eql(JSON.parse(previousBody));
       });
     language: text/javascript
 order: 13000

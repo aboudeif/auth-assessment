@@ -18,7 +18,13 @@ import {
   USER_MODEL_NAME,
   type UserDocument,
 } from '../../src/modules/users/infrastructure/user.schema';
-import { daysToMs, kilobytesToBytes, minutesToMs } from '../../src/shared/units';
+import {
+  daysToMs,
+  hoursToMs,
+  kilobytesToBytes,
+  minutesToMs,
+  secondsToMs,
+} from '../../src/shared/units';
 import { FakeClock } from '../fakes/fake-clock';
 
 const API_AUTH_PATH = '/api/v1/auth';
@@ -34,6 +40,7 @@ const REMEMBER_ABSOLUTE_TTL_DAYS = 1;
 const SESSION_ACTIVITY_TOUCH_INTERVAL_SECONDS = 60;
 const BODY_LIMIT_KB = 10;
 const RATE_LIMIT_TEST_IP = '203.0.113.50';
+const SIGN_UP_RATE_LIMIT_TEST_IP = '203.0.113.51';
 
 const VALID_SIGN_UP = {
   email: 'auth-e2e@example.test',
@@ -213,6 +220,17 @@ describe('Authentication HTTP E2E', () => {
     );
   });
 
+  it('rejects a sign-up name shorter than the policy minimum', async () => {
+    const response = await client('198.51.100.32')
+      .post(`${API_AUTH_PATH}/signup`)
+      .send({ ...VALID_SIGN_UP, email: 'short-name@example.test', name: 'Al' })
+      .expect(400);
+
+    const body = response.body as ApiErrorBody;
+    expect(body.code).toBe('VALIDATION_FAILED');
+    expect(body.details?.name).toContain('NAME_TOO_SHORT');
+  });
+
   it('rejects unexpected properties and NoSQL operator objects', async () => {
     const unexpectedProperty = await client('198.51.100.6')
       .post(`${API_AUTH_PATH}/signup`)
@@ -356,6 +374,28 @@ describe('Authentication HTTP E2E', () => {
     expect(cookieHeader).toMatch(/;\s*Expires=/i);
   });
 
+  it('signs in without Remember me and sets a session cookie with no expiry', async () => {
+    await client('198.51.100.35')
+      .post(`${API_AUTH_PATH}/signup`)
+      .send({ ...VALID_SIGN_UP, email: 'plain-signin@example.test' })
+      .expect(201);
+
+    const response = await client('198.51.100.36')
+      .post(`${API_AUTH_PATH}/signin`)
+      .send({
+        email: 'plain-signin@example.test',
+        password: VALID_SIGN_UP.password,
+        rememberMe: false,
+      })
+      .expect(200);
+
+    const cookieHeader = firstCookieHeader(response.headers['set-cookie'], COOKIE_NAME);
+    expect(cookieHeader).toContain('HttpOnly');
+    expect(cookieHeader).toContain('SameSite=Strict');
+    expect(cookieHeader).toContain('Path=/');
+    expect(cookieHeader).not.toMatch(/;\s*Expires=/i);
+  });
+
   it('protects /me and revokes the session on logout, including replay of the old cookie', async () => {
     const unauthenticated = await client('198.51.100.26').get(`${API_AUTH_PATH}/me`).expect(401);
     expect((unauthenticated.body as ApiErrorBody).code).toBe('UNAUTHENTICATED');
@@ -392,6 +432,21 @@ describe('Authentication HTTP E2E', () => {
       .post(`${API_AUTH_PATH}/signout`)
       .set('Cookie', cookie)
       .expect(204);
+  });
+
+  it('rejects forged and malformed session cookies on /me', async () => {
+    const forgedToken = 'A'.repeat(43);
+    const forged = await client('198.51.100.33')
+      .get(`${API_AUTH_PATH}/me`)
+      .set('Cookie', `${COOKIE_NAME}=${forgedToken}`)
+      .expect(401);
+    expect((forged.body as ApiErrorBody).code).toBe('UNAUTHENTICATED');
+
+    const malformed = await client('198.51.100.34')
+      .get(`${API_AUTH_PATH}/me`)
+      .set('Cookie', `${COOKIE_NAME}=not-a-session-token`)
+      .expect(401);
+    expect((malformed.body as ApiErrorBody).code).toBe('UNAUTHENTICATED');
   });
 
   it('enforces the idle timeout even when the TTL cleanup has not run', async () => {
@@ -451,6 +506,91 @@ describe('Authentication HTTP E2E', () => {
     ).resolves.toBeNull();
   });
 
+  it('slides the idle expiry forward only after the touch interval', async () => {
+    const signup = await client('198.51.100.37')
+      .post(`${API_AUTH_PATH}/signup`)
+      .send({ ...VALID_SIGN_UP, email: 'sliding-touch@example.test' })
+      .expect(201);
+    const rawToken = readCookieValue(signup.headers['set-cookie'], COOKIE_NAME);
+    const tokenHash = getContext().tokenGenerator.hashToken(rawToken);
+
+    const startedAt = clock.now();
+    const readSession = () =>
+      getContext().sessionModel.findOne({ tokenHash }).lean().exec();
+
+    const initial = await readSession();
+    expect(initial).not.toBeNull();
+    expect(initial?.expiresAt).toEqual(
+      new Date(startedAt.getTime() + minutesToMs(SESSION_IDLE_TTL_MINUTES)),
+    );
+    expect(initial?.absoluteExpiresAt).toEqual(
+      new Date(startedAt.getTime() + hoursToMs(SESSION_ABSOLUTE_TTL_HOURS)),
+    );
+
+    // Activity inside the touch interval is served without persisting a new expiry.
+    clock.advance(secondsToMs(30));
+    await client('198.51.100.38')
+      .get(`${API_AUTH_PATH}/me`)
+      .set('Cookie', `${COOKIE_NAME}=${rawToken}`)
+      .expect(200);
+
+    const untouched = await readSession();
+    expect(untouched?.lastActivityAt).toEqual(initial?.lastActivityAt);
+    expect(untouched?.expiresAt).toEqual(initial?.expiresAt);
+
+    // Activity after the touch interval slides the idle expiry forward.
+    clock.advance(secondsToMs(31));
+    await client('198.51.100.39')
+      .get(`${API_AUTH_PATH}/me`)
+      .set('Cookie', `${COOKIE_NAME}=${rawToken}`)
+      .expect(200);
+
+    const slid = await readSession();
+    expect(slid?.lastActivityAt).toEqual(new Date(startedAt.getTime() + secondsToMs(61)));
+    expect(slid?.expiresAt).toEqual(
+      new Date(
+        startedAt.getTime() + secondsToMs(61) + minutesToMs(SESSION_IDLE_TTL_MINUTES),
+      ),
+    );
+  });
+
+  it('caps the slid expiry at the absolute limit', async () => {
+    const signup = await client('198.51.100.40')
+      .post(`${API_AUTH_PATH}/signup`)
+      .send({ ...VALID_SIGN_UP, email: 'sliding-cap@example.test' })
+      .expect(201);
+    const rawToken = readCookieValue(signup.headers['set-cookie'], COOKIE_NAME);
+    const tokenHash = getContext().tokenGenerator.hashToken(rawToken);
+
+    const startedAt = clock.now();
+    const readSession = () =>
+      getContext().sessionModel.findOne({ tokenHash }).lean().exec();
+
+    // Slide the expiry once so the session is still active near the absolute limit.
+    clock.advance(secondsToMs(61));
+    await client('198.51.100.41')
+      .get(`${API_AUTH_PATH}/me`)
+      .set('Cookie', `${COOKIE_NAME}=${rawToken}`)
+      .expect(200);
+
+    // Activity this close to the absolute limit cannot extend the session past it.
+    clock.advance(minutesToMs(59) + secondsToMs(29));
+    await client('198.51.100.42')
+      .get(`${API_AUTH_PATH}/me`)
+      .set('Cookie', `${COOKIE_NAME}=${rawToken}`)
+      .expect(200);
+
+    const capped = await readSession();
+    expect(capped).not.toBeNull();
+    expect(capped?.lastActivityAt).toEqual(
+      new Date(startedAt.getTime() + minutesToMs(60) + secondsToMs(30)),
+    );
+    expect(capped?.expiresAt).toEqual(capped?.absoluteExpiresAt);
+    expect(capped?.absoluteExpiresAt).toEqual(
+      new Date(startedAt.getTime() + hoursToMs(SESSION_ABSOLUTE_TTL_HOURS)),
+    );
+  });
+
   it('rate-limits repeated sign-in attempts from the same client IP', async () => {
     const statuses: number[] = [];
     let finalResponseCode = '';
@@ -470,5 +610,122 @@ describe('Authentication HTTP E2E', () => {
     );
     expect(statuses[THROTTLE_LIMIT]).toBe(429);
     expect(finalResponseCode).toBe('RATE_LIMITED');
+  });
+
+  // The sign-up and sign-in routes share one throttler bucket keyed by IP, so this
+  // test uses a dedicated IP to isolate it from the sign-in rate-limit test.
+  it('rate-limits repeated sign-up attempts from the same client IP', async () => {
+    const statuses: number[] = [];
+    let finalResponseCode = '';
+
+    for (let attempt = 0; attempt <= THROTTLE_LIMIT; attempt += 1) {
+      const response = await client(SIGN_UP_RATE_LIMIT_TEST_IP)
+        .post(`${API_AUTH_PATH}/signup`)
+        .send({ ...VALID_SIGN_UP, email: 'not-an-email' });
+      statuses.push(response.status);
+      if (attempt === THROTTLE_LIMIT) {
+        finalResponseCode = (response.body as ApiErrorBody).code;
+      }
+    }
+
+    expect(statuses.slice(0, THROTTLE_LIMIT)).toEqual(
+      Array.from({ length: THROTTLE_LIMIT }, () => 400),
+    );
+    expect(statuses[THROTTLE_LIMIT]).toBe(429);
+    expect(finalResponseCode).toBe('RATE_LIMITED');
+  });
+
+  describe('production cookie configuration', () => {
+    const PROD_FRONTEND_ORIGIN = 'https://localhost:5173';
+    const PROD_COOKIE_NAME = '__Host-sid';
+    const prodClock = new FakeClock(new Date());
+
+    let prodMongo: MongoMemoryServer | undefined;
+    let prodApp: NestExpressApplication | undefined;
+
+    beforeAll(async () => {
+      const mongoServer = await MongoMemoryServer.create();
+      prodMongo = mongoServer;
+
+      const prodConfig = loadAppConfig({
+        NODE_ENV: 'production',
+        MONGODB_URI: mongoServer.getUri('auth_assessment_e2e_prod'),
+        CORS_ORIGINS: PROD_FRONTEND_ORIGIN,
+        COOKIE_NAME: PROD_COOKIE_NAME,
+        COOKIE_SECURE: 'true',
+        SWAGGER_ENABLED: 'false',
+        TRUST_PROXY_HOPS: '1',
+        THROTTLE_LIMIT: String(THROTTLE_LIMIT),
+        THROTTLE_TTL_SECONDS: '60',
+        SESSION_IDLE_TTL_MINUTES: String(SESSION_IDLE_TTL_MINUTES),
+        SESSION_ABSOLUTE_TTL_HOURS: String(SESSION_ABSOLUTE_TTL_HOURS),
+        REMEMBER_IDLE_TTL_DAYS: String(REMEMBER_IDLE_TTL_DAYS),
+        REMEMBER_ABSOLUTE_TTL_DAYS: String(REMEMBER_ABSOLUTE_TTL_DAYS),
+        SESSION_ACTIVITY_TOUCH_INTERVAL_SECONDS: String(SESSION_ACTIVITY_TOUCH_INTERVAL_SECONDS),
+        BODY_LIMIT_KB: String(BODY_LIMIT_KB),
+      });
+
+      const testingModule = await Test.createTestingModule({
+        imports: [AppModule.forRoot(prodConfig)],
+      })
+        .overrideProvider(CLOCK)
+        .useValue(prodClock)
+        .compile();
+
+      const app = testingModule.createNestApplication<NestExpressApplication>({
+        bodyParser: false,
+        logger: false,
+      });
+      prodApp = app;
+      configureApp(app, prodConfig);
+      await app.init();
+    }, E2E_SETUP_TIMEOUT_MS);
+
+    afterAll(async () => {
+      try {
+        if (prodApp) await prodApp.close();
+      } finally {
+        if (prodMongo) await prodMongo.stop();
+      }
+    });
+
+    it('sets a Secure __Host- session cookie in production configuration', async () => {
+      if (!prodApp) throw new Error('Production E2E application has not been initialized');
+
+      const response = await request(prodApp.getHttpServer())
+        .post(`${API_AUTH_PATH}/signup`)
+        .set('Origin', PROD_FRONTEND_ORIGIN)
+        .set('X-Forwarded-For', '198.51.100.43')
+        .send({ ...VALID_SIGN_UP, email: 'prod-cookie@example.test' })
+        .expect(201);
+
+      const cookieHeader = firstCookieHeader(response.headers['set-cookie'], PROD_COOKIE_NAME);
+      expect(cookieHeader).toContain('Secure');
+      expect(cookieHeader).toContain('HttpOnly');
+      expect(cookieHeader).toContain('SameSite=Strict');
+      expect(cookieHeader).toContain('Path=/');
+      expect(cookieHeader.toLowerCase()).not.toContain('domain=');
+    });
+  });
+
+  it('reports unavailable when MongoDB stops responding', async () => {
+    // This test stops the shared in-memory MongoDB, so it must stay the last
+    // test in this file: no later test can reach the database after it runs.
+    // `mongo` is cleared so afterAll does not stop the server a second time.
+    const server = mongo;
+    if (!server) throw new Error('E2E MongoDB has not been initialized');
+    await server.stop();
+    mongo = undefined;
+
+    const connection = getContext().userModel.db;
+    if (connection.readyState === 1) {
+      await new Promise<void>((resolve) => {
+        connection.once('disconnected', () => resolve());
+      });
+    }
+
+    // Only the status is asserted: the 503 error-body code is covered separately.
+    const response = await client('198.51.100.44').get(API_HEALTH_PATH).expect(503);
+    expect((response.body as ApiErrorBody).statusCode).toBe(503);
   });
 });

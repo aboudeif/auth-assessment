@@ -306,4 +306,81 @@ describe('authentication application flows', () => {
     expect(screen.getByText('Add at least one special character to your password.')).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it('disables the sign-in button while pending and submits only once', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState({}, '', '/signin');
+    let resolveSignIn: ((response: Response) => void) | undefined;
+    const signInResponse = new Promise<Response>((resolve) => {
+      resolveSignIn = resolve;
+    });
+    fetchMock
+      .mockResolvedValueOnce(unauthenticatedResponse())
+      .mockImplementationOnce(() => signInResponse)
+      .mockResolvedValueOnce(jsonResponse(signedInUser, 200));
+
+    renderApp();
+    await screen.findByRole('heading', { name: 'Sign in' });
+    await user.type(screen.getByLabelText('Email address'), 'amira@example.com');
+    await user.type(screen.getByLabelText('Password'), 'abcdef1!');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    const pendingButton = screen.getByRole('button', { name: 'Signing in…' });
+    expect(pendingButton.getAttribute('disabled')).not.toBeNull();
+    expect(pendingButton.getAttribute('aria-busy')).toBe('true');
+
+    // A second click while pending must not start a second request.
+    await user.click(pendingButton);
+    resolveSignIn?.(jsonResponse(signedInUser, 200));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome to the application.' }),
+    ).toBeTruthy();
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/v1/auth/signin')).toHaveLength(1);
+  });
+
+  it('validates the sign-in form on the client and never submits invalid input', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState({}, '', '/signin');
+    fetchMock.mockResolvedValueOnce(unauthenticatedResponse());
+    renderApp();
+    await screen.findByRole('heading', { name: 'Sign in' });
+
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText('Enter a valid email address.')).toBeTruthy();
+    expect(screen.getByText('Enter your password.')).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await user.type(screen.getByLabelText('Email address'), 'not-an-email');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText('Enter a valid email address.')).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a session-check loading state while /me is pending', async () => {
+    window.history.replaceState({}, '', '/welcome');
+    fetchMock.mockImplementationOnce(() => new Promise<Response>(() => {}));
+    renderApp();
+
+    expect(screen.getByRole('status', { name: 'Checking your session…' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Welcome to the application.' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Sign in' })).toBeNull();
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/auth/me',
+      expect.objectContaining({ credentials: 'include' }),
+    );
+  });
+
+  it('falls back to English translations for an unregistered language', async () => {
+    window.history.replaceState({}, '', '/signin');
+    fetchMock.mockResolvedValueOnce(unauthenticatedResponse());
+    renderApp();
+    await screen.findByRole('heading', { name: 'Sign in' });
+
+    await i18n.changeLanguage('fr');
+    expect(i18n.resolvedLanguage).toBe('en');
+    expect(i18n.t('auth.signin.title')).toBe('Sign in');
+    expect(i18n.t('auth.signin.title', { lng: 'fr' })).toBe('Sign in');
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeTruthy();
+  });
 });

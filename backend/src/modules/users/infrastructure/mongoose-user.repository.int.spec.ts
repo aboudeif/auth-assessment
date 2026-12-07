@@ -66,6 +66,25 @@ describe('MongooseUserRepository (integration)', () => {
     await expect(model.countDocuments({})).resolves.toBe(1);
   });
 
+  it('treats differently-cased emails as distinct at the repository layer', async () => {
+    // The repository stores emails verbatim and its unique index is
+    // case-sensitive, so differently-cased variants do not collide here.
+    // Case-insensitive duplicate protection lives above this layer:
+    // SignUpUseCase normalises the email before calling create (see
+    // 'rejects a duplicate email regardless of case' in the use-case spec).
+    const variants = ['User@Example.com', 'user@example.com', 'USER@EXAMPLE.COM'];
+
+    const outcomes = await Promise.allSettled(
+      variants.map((email) => repository.create({ ...NEW_USER, email })),
+    );
+
+    expect(outcomes.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(3);
+    await expect(model.countDocuments({})).resolves.toBe(3);
+    await expect(repository.findByEmail('user@example.com')).resolves.toMatchObject({
+      email: 'user@example.com',
+    });
+  });
+
   it('has the unique email index', async () => {
     const indexes = await model.collection.indexes();
 

@@ -4,6 +4,7 @@ import {
   MONGO_STARTUP_TIMEOUT_MS,
   MongoTestDatabase,
 } from '../../../../test/support/mongo-test-database';
+import { isDuplicateKeyError } from '../../../shared/mongo-errors';
 import type { NewSession } from '../domain/session.entity';
 import { MongooseSessionRepository } from './mongoose-session.repository';
 import { SESSION_MODEL_NAME, type SessionDocument, SessionSchema } from './session.schema';
@@ -85,10 +86,23 @@ describe('MongooseSessionRepository (integration)', () => {
     await expect(repository.findByTokenHash(created.tokenHash)).resolves.toBeNull();
   });
 
-  it('rejects a duplicate token hash', async () => {
+  it('rejects a duplicate token hash with the MongoDB duplicate-key error', async () => {
     await repository.create(buildNewSession());
 
-    await expect(repository.create(buildNewSession())).rejects.toBeDefined();
+    // The session repository maps no domain error for this case (unlike
+    // MongooseUserRepository, which maps E11000 to EmailAlreadyExistsError):
+    // the raw MongoDB duplicate-key error propagates, so pin its code here.
+    // If a mapped domain error is introduced, update this test to assert it.
+    let duplicateError: unknown;
+    try {
+      await repository.create(buildNewSession());
+    } catch (error) {
+      duplicateError = error;
+    }
+
+    expect(duplicateError).toBeDefined();
+    expect(isDuplicateKeyError(duplicateError)).toBe(true);
+    expect((duplicateError as { readonly code?: unknown } | undefined)?.code).toBe(11_000);
   });
 
   it('has the unique token index and the TTL cleanup index', async () => {

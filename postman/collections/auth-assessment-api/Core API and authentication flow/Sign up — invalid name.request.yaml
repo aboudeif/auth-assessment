@@ -1,0 +1,27 @@
+$kind: http-request
+description: ''
+url: '{{baseUrl}}/api/v1/auth/signup'
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+  Origin: '{{frontendOrigin}}'
+body:
+  type: json
+  content: |-
+    {
+      "email": "short-name@example.test",
+      "name": "Al",
+      "password": "Assessment-123!"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Sign up — invalid name', function () {
+        pm.response.to.have.status(400);
+        const payload = pm.response.json();
+        pm.expect(payload.code).to.eql('VALIDATION_FAILED');
+        pm.expect(payload.details.name).to.include('NAME_TOO_SHORT');
+      });
+    language: text/javascript
+order: 7500

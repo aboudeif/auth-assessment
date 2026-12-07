@@ -1,0 +1,20 @@
+$kind: http-request
+description: A body that is not valid JSON is rejected with the stable validation error contract, even when the Content-Type claims JSON.
+url: '{{baseUrl}}/api/v1/auth/signup'
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+  Origin: '{{frontendOrigin}}'
+body:
+  type: text
+  content: '{"email":'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Sign up — malformed JSON body is rejected', function () {
+        pm.response.to.have.status(400);
+        pm.expect(pm.response.json().code).to.eql('VALIDATION_FAILED');
+      });
+    language: text/javascript
+order: 4500
