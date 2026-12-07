@@ -147,11 +147,11 @@ The source includes a manual English/LTR acceptance matrix for 320, 375, 768, 10
 
 ## Reusable component contracts
 
-| Component          | Props and behavior                                                                                                                                                                                                                                     |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `TextField`        | `id`, localized `label`, React Hook Form `registration`, optional `errorCode` and `describedBy`, and standard input attributes except `id`/`name`; associates help text and field errors with the input through `aria-describedby` and `aria-invalid`. |
-| `SubmitButton`     | `pending`, localized `pendingLabel`, children, and standard button attributes; always submits the containing form and disables while pending or explicitly disabled.                                                                                   |
-| `FormError`        | Optional `translationKey`; renders a localized assertive alert and falls back to the generic error resource.                                                                                                                                           |
+| Component      | Props and behavior                                                                                                                                                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `TextField`    | `id`, localized `label`, React Hook Form `registration`, optional `errorCode` and `describedBy`, and standard input attributes except `id`/`name`; associates help text and field errors with the input through `aria-describedby` and `aria-invalid`. |
+| `SubmitButton` | `pending`, localized `pendingLabel`, children, and standard button attributes; always submits the containing form and disables while pending or explicitly disabled.                                                                                   |
+| `FormError`    | Optional `translationKey`; renders a localized assertive alert and falls back to the generic error resource.                                                                                                                                           |
 
 Authentication-specific layout components remain private to the authentication feature and are not treated as a separate design-system API.
 

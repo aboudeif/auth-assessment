@@ -1,10 +1,11 @@
-
 const databaseName = process.env.MONGO_INITDB_DATABASE;
 const applicationUsername = process.env.MONGO_APP_USERNAME;
 const applicationPassword = process.env.MONGO_APP_PASSWORD;
 
 if (!databaseName || !applicationUsername || !applicationPassword) {
-  throw new Error('MONGO_INITDB_DATABASE, MONGO_APP_USERNAME and MONGO_APP_PASSWORD are required.');
+  throw new Error(
+    'MONGO_INITDB_DATABASE, MONGO_APP_USERNAME and MONGO_APP_PASSWORD are required.',
+  );
 }
 
 // The application receives read/write access to its own database only.

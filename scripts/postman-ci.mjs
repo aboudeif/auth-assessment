@@ -1,4 +1,3 @@
-
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
@@ -19,7 +18,9 @@ const FOLDERS = new Map([
 function requiredEnvironment(name) {
   const value = process.env[name]?.trim();
   if (!value) {
-    throw new Error(`Missing ${name}. Set it in the process environment; do not commit test credentials.`);
+    throw new Error(
+      `Missing ${name}. Set it in the process environment; do not commit test credentials.`,
+    );
   }
   return value;
 }

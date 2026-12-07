@@ -7,12 +7,12 @@ This checklist records manual checks that cannot be proven by TypeScript compila
 For each viewport, verify that the English/LTR UI has no horizontal scrolling, clipped controls, overlapping text, or inaccessible actions.
 
 | CSS viewport width | English / LTR |
-| -----------------: | :------------: |
-|                320 |      [ ]       |
-|                375 |      [ ]       |
-|                768 |      [ ]       |
-|               1024 |      [ ]       |
-|               1440 |      [ ]       |
+| -----------------: | :-----------: |
+|                320 |      [ ]      |
+|                375 |      [ ]      |
+|                768 |      [ ]      |
+|               1024 |      [ ]      |
+|               1440 |      [ ]      |
 
 ## Keyboard and assistive-technology checks
 
